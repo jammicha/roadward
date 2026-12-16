@@ -19,7 +19,10 @@
   li { margin-bottom:.7em; }
   .src { color:var(--accent); font-weight:bold; font-size:.9em; }
   footer { margin-top:3em; border-top:2px solid var(--ink); padding-top:1em; font-size:.85em; color:var(--muted); }
-  .stamp-all { text-align:center; font-family:'Courier New',monospace; font-size:.8em; background:#111; color:#7CFC00; padding:6px; margin-bottom:1.5em; letter-spacing:.5px; }
+  .stamp-all { font-family:sans-serif; font-size:.85em; color:var(--muted); border-bottom:1px solid var(--line); padding:0 0 8px; margin-bottom:1.2em; }
+  .glance { border-collapse:collapse; width:100%; font-family:sans-serif; font-size:.9em; margin:12px 0 20px; }
+  .glance th, .glance td { border:1px solid var(--line); padding:6px 8px; text-align:left; }
+  .glance th { background:#f4f4f4; }
 </style>
 </head>
 <body>
@@ -33,7 +36,7 @@
 <a href="austin-to-marfa.html">Austin → Marfa (2 days)</a>
 </nav>
 
-<div class="stamp-all">EVERY NUMBER ON THIS PAGE WAS FETCHED LIVE FROM A PUBLIC API — WEATHER AND DRIVE TIMES RE-FETCHED 2026-12-16, THE DAY THIS PLAN WAS BUILT. NO AI GUESSES, NO MADE-UP NUMBERS. CLICKABLE SOURCE QUERIES BELOW EVERY DATA POINT.</div>
+<div class="stamp-all">Drive times from OSRM, weather from Open-Meteo, sights from Wikivoyage and official sites, all checked Wed Dec 16, 2026. Each number links to its source; recheck weather the morning you drive.</div>
 
 <h1>New York City → Hudson Valley: a real 2-day weekend road trip</h1>
 <p class="sub">Overnight in Beacon · Day 2 in Cold Spring · This coming weekend: Sat Dec 19 – Sun Dec 20, 2026 (built 2026-12-16).</p>
@@ -41,6 +44,8 @@
 
 <p>This is a hand-made example of what a verified, no-account road-trip plan looks like. Drive times, distances, coordinates, sights and weather were fetched with curl on <strong>2026-12-16</strong> from OSRM, Nominatim (OpenStreetMap), Wikivoyage/Wikipedia and Open-Meteo — then baked into this one static HTML file. It is free; there is no signup and no paywall.</p>
 
+<h2>At a glance</h2>
+<table class="glance"><tr><th>Day</th><th>Drive</th><th>Miles</th><th>Time</th><th>Night</th><th>Forecast low</th></tr><tr><td>Sat Dec 19</td><td>New York City → Beacon</td><td>72</td><td>~1½ h</td><td>Beacon</td><td>not fetched</td></tr><tr><td>Sun Dec 20</td><td>Beacon → Cold Spring → NYC</td><td>70</td><td>~1¾ h</td><td>—</td><td>—</td></tr></table>
 <h2>Day 0 prep: coordinates &amp; the drive</h2>
 <span class="prov">Nominatim (OpenStreetMap), fetched 2026-12-15, User-Agent header sent. Origin "New York" → lat 40.7128, lon −74.0060 · Beacon → 41.5048, −73.9695 · Cold Spring → 41.4201, −73.9546.</span>
 
@@ -52,13 +57,13 @@ Drive ~96 min / 115.5 km (OSRM duration 5,781 s, distance 115,463 m)<br>
 
 <div class="wx">
 WEATHER — BEACON:<br>
-Sat Dec 19: max 4.9 °C · precip 0.0 mm<br>
-Sun Dec 20: max 5.1 °C · precip 0.0 mm<br>
+Sat Dec 19: high 41°F · no rain<br>
+Sun Dec 20: high 41°F · no rain<br>
 <span class="prov">Open-Meteo daily forecast (temperature_2m_max, precipitation_sum), fetched 2026-12-16 for Beacon coords 41.5048, −73.9695. Query: <a href="https://api.open-meteo.com/v1/forecast?latitude=41.5048&longitude=-73.9695&daily=temperature_2m_max,precipitation_sum&timezone=America%2FNew_York&start_date=2026-12-19&end_date=2026-12-20">api.open-meteo.com/v1/forecast?latitude=41.5048&amp;longitude=-73.9695&amp;daily=temperature_2m_max,precipitation_sum&amp;start_date=2026-12-19&amp;end_date=2026-12-20</a></span>
 </div>
 
 <h2>Day 1 — Saturday Dec 19: Beacon</h2>
-<p>Cold and completely dry this weekend — highs near 5 °C, zero forecast rain. Bundle up and the riverfront walk is fine; dress for the wind off the Hudson. Arrive before noon so there's real time at Dia:Beacon (open Saturdays), then lunch on Main Street.</p>
+<p>Cold and completely dry this weekend — highs near 41°F, zero forecast rain. Bundle up and the riverfront walk is fine; dress for the wind off the Hudson. Arrive before noon so there's real time at Dia:Beacon (open Saturdays), then lunch on Main Street.</p>
 
 <h3>Sights &amp; activities</h3>
 <ul>
@@ -88,12 +93,12 @@ Drive ~14 min / 11.4 km (OSRM duration 854 s, distance 11,406 m)<br>
 
 <div class="wx">
 WEATHER — COLD SPRING:<br>
-Sat Dec 19: max 5.0 °C · precip 0.0 mm<br>
-Sun Dec 20: max 5.6 °C · precip 0.0 mm<br>
+Sat Dec 19: high 41°F · no rain<br>
+Sun Dec 20: high 42°F · no rain<br>
 <span class="prov">Open-Meteo daily forecast, fetched 2026-12-16 for Cold Spring coords 41.4201, −73.9546. Query: <a href="https://api.open-meteo.com/v1/forecast?latitude=41.4201&longitude=-73.9546&daily=temperature_2m_max,precipitation_sum&timezone=America%2FNew_York&start_date=2026-12-19&end_date=2026-12-20">api.open-meteo.com/v1/forecast?latitude=41.4201&amp;longitude=-73.9546&amp;daily=temperature_2m_max,precipitation_sum&amp;start_date=2026-12-19&amp;end_date=2026-12-20</a></span>
 </div>
 
-<p>Precipitation is zero both days and it's cold (max ~5–6 °C) — dress warm, but this is a fine dry day for the village and riverfront walk.</p>
+<p>Precipitation is zero both days and it's cold (highs around 41–42°F) — dress warm, but this is a fine dry day for the village and riverfront walk.</p>
 
 <h3>Sights &amp; activities</h3>
 <ul>

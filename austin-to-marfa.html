@@ -19,7 +19,10 @@
   li { margin-bottom:.7em; }
   .src { color:var(--accent); font-weight:bold; font-size:.9em; }
   footer { margin-top:3em; border-top:2px solid var(--ink); padding-top:1em; font-size:.85em; color:var(--muted); }
-  .stamp-all { text-align:center; font-family:'Courier New',monospace; font-size:.8em; background:#111; color:#7CFC00; padding:6px; margin-bottom:1.5em; letter-spacing:.5px; }
+  .stamp-all { font-family:sans-serif; font-size:.85em; color:var(--muted); border-bottom:1px solid var(--line); padding:0 0 8px; margin-bottom:1.2em; }
+  .glance { border-collapse:collapse; width:100%; font-family:sans-serif; font-size:.9em; margin:12px 0 20px; }
+  .glance th, .glance td { border:1px solid var(--line); padding:6px 8px; text-align:left; }
+  .glance th { background:#f4f4f4; }
 </style>
 </head>
 <body>
@@ -33,7 +36,7 @@
 <a href="austin-to-marfa.html">Austin → Marfa (2 days)</a>
 </nav>
 
-<div class="stamp-all">BUILT 2026-12-16. DRIVE LEGS AND THE OVERNIGHT TOWN CAME FROM A LIVE RUN OF OUR OWN ROUTE SPLITTER; WEATHER, PARKING-HOURS AND POPULATION NUMBERS WERE FETCHED SEPARATELY WITH curl FROM OSRM, OPEN-METEO, NPS.GOV AND WIKIPEDIA. EVERY DATA POINT HAS A CLICKABLE QUERY UNDER IT.</div>
+<div class="stamp-all">Drive legs and the overnight town come from our route splitter on OSRM data; weather from Open-Meteo, hours from nps.gov. All checked Wed Dec 16, 2026. Recheck weather and roads the morning you drive.</div>
 
 <h1>Austin → Marfa in two drives</h1>
 <p class="sub">Overnight Thursday night Dec 17 in Ozona · Friday Dec 18 across the Davis Mountains into Marfa, with a stop at Fort Davis National Historic Site. Built Wed 2026-12-16.</p>
@@ -41,6 +44,8 @@
 
 <p>The whole Austin → Marfa corridor is about <strong>430 miles</strong>, so most people drive it in one long day. Splitting it makes the second half actually usable: you cross the Davis Mountains with daylight to spare instead of arriving at dusk on two-lane highway behind ranch traffic. Below, every number came from a public API or an official page on <strong>2026-12-16</strong>.</p>
 
+<h2>At a glance</h2>
+<table class="glance"><tr><th>Day</th><th>Drive</th><th>Miles</th><th>Time</th><th>Night</th><th>Forecast low</th></tr><tr><td>Thu Dec 17</td><td>Austin → Ozona</td><td>227</td><td>~4 h</td><td>Ozona</td><td>28°F</td></tr><tr><td>Fri Dec 18</td><td>Ozona → Fort Davis NHS → Marfa</td><td>232</td><td>~4¼ h</td><td>Marfa</td><td>—</td></tr></table>
 <h2>How this plan was made (and how to redo it)</h2>
 <p>The legs and the choice of Ozona as the overnight town were produced by our own open-source route splitter, not typed in by hand. It fetches a live driving route from OSRM, walks the returned turns, splits them into two roughly equal days, then names each stop from an offline gazetteer of US towns (with Nominatim and Photon as fallbacks):</p>
 <div class="leg">python3 tools/daysplit.py --from "Austin, TX" --to "Marfa, TX" 2<br><br>total 429.4 mi · Day 1 ends at Ozona, Texas (mile 227) · Day 2 to Marfa, Texas</div>
@@ -101,7 +106,7 @@ Drive ~43 min / 28.5 mi<br>
 
 <h2>Winter route checks before you go</h2>
 <ul>
-<li><span class="src">Re-check road conditions the morning of Dec 17,</span> not now. West Texas in December brings wind-driven blowing dust and occasional ice on US-67/US-90; a model run from three days ago says nothing about Thursday's pavement. <a href="https://www.wyoroad.info/">Texas wyoroad.info</a> (TxDOT travel-information cameras and road conditions) is the primary source.</li>
+<li><span class="src">Re-check road conditions the morning of Dec 17,</span> not now. West Texas in December brings wind-driven blowing dust and occasional ice on US-67/US-90; a model run from three days ago says nothing about Thursday's pavement. <a href="https://drivetexas.org/">DriveTexas.org</a> (TxDOT road conditions) is the primary source.</li>
 <li><span class="src">Fuel up in Ozona or Sonora, not after.</span> The distances above are measured; the spacing of services is not — do not treat our numbers as a promise about gas stations.</li>
 <li><span class="src">Nights near freezing:</span> if your lodging is booked on the strength of a search page rather than a confirmation, confirm by phone. Sub-freezing lows in a small town's motel is a real risk in December.</li>
 </ul>
