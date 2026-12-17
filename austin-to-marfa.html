@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Austin → Marfa in two drives (Thu Dec 17 – Fri Dec 18, 2026) · overnight Ozona, via Fort Davis</title>
+<title>Austin → Marfa in two drives (any weekend) · overnight Ozona, via Fort Davis</title>
 <style>
   :root { --ink:#1a1a1a; --muted:#555; --line:#ddd; --accent:#0b5d1e; --prov-bg:#f4f1e8; }
   * { box-sizing:border-box; }
@@ -36,8 +36,8 @@
 <div class="stamp-all">BUILT 2026-12-16. DRIVE LEGS AND THE OVERNIGHT TOWN CAME FROM A LIVE RUN OF OUR OWN ROUTE SPLITTER; WEATHER, PARKING-HOURS AND POPULATION NUMBERS WERE FETCHED SEPARATELY WITH curl FROM OSRM, OPEN-METEO, NPS.GOV AND WIKIPEDIA. EVERY DATA POINT HAS A CLICKABLE QUERY UNDER IT.</div>
 
 <h1>Austin → Marfa in two drives</h1>
-<p class="sub">Overnight Thursday night Dec 17 in Ozona · Friday Dec 18 across the Davis Mountains into Marfa, with a stop at Fort Davis National Historic Site. Built Wed 2026-12-16.</p>
-<span class="prov">DATE LABEL: Thu Dec 17 and Fri Dec 18, 2026 — checked against `date` on the build machine (Wed 2026-12-16 UTC). Both are ordinary weekdays; Fort Davis National Historic Site's only closures are Thanksgiving, Christmas Day, New Year's Day and Martin Luther King Jr. Day.</span>
+<p class="sub">Overnight in Ozona, then cross the Davis Mountains into Marfa the next day, with a stop at Fort Davis National Historic Site. Any weekend works — this plan is deliberately undated. Built Wed 2026-12-16.</p>
+<span class="prov">DATE LABEL: none on purpose — any weekend works. The one exception window: Fort Davis National Historic Site is closed Thanksgiving Day, Christmas Day, New Year's Day and Martin Luther King Jr. Day, so avoid those four weekends.</span>
 
 <p>The whole Austin → Marfa corridor is about <strong>430 miles</strong>, so most people drive it in one long day. Splitting it makes the second half actually usable: you cross the Davis Mountains with daylight to spare instead of arriving at dusk on two-lane highway behind ranch traffic. Below, every number came from a public API or an official page on <strong>2026-12-16</strong>.</p>
 
@@ -46,7 +46,7 @@
 <div class="leg">python3 tools/daysplit.py --from "Austin, TX" --to "Marfa, TX" 2<br><br>total 429.4 mi · Day 1 ends at Ozona, Texas (mile 227) · Day 2 to Marfa, Texas</div>
 <p class="src">That is the honest limit of the tool: it picks a town on the route near a sensible split point and tells you what it measured. It does not know which motel is good, whether the kitchen is open at 10pm, or whether your day should start at 6am instead of 8. Those parts below are fetched facts plus plainly-labelled judgement.</p>
 
-<h2>Day 1 — Thursday Dec 17: Austin → Ozona</h2>
+<h2>Day 1: Austin → Ozona</h2>
 <div class="leg">
 LEG 1 — Austin, Texas → Ozona, Texas<br>
 Drive ~245 min (4 h 05) / 226.7 mi<br>
@@ -54,13 +54,12 @@ Drive ~245 min (4 h 05) / 226.7 mi<br>
 </div>
 
 <div class="wx">
-WEATHER — OZONA, TEXAS (Open-Meteo daily model run for 30.7074, −101.1452):<br>
-Thu Dec 17: high 13.7 °C (57 °F) · low −2.0 °C (28 °F) · precip 0.0 mm, max chance of measurable rain 0%<br>
-Fri Dec 18: high 15.0 °C (59 °F) · low −0.3 °C (32 °F) · precip 0.0 mm, max chance of measurable rain 0%<br>
-<span class="prov">Open-Meteo forecast API, fields temperature_2m_max / temperature_2m_min / precipitation_sum / precipitation_probability_max, timezone America/Chicago, fetched 2026-12-16 (this is today's model run — it will change). Query: <a href="https://api.open-meteo.com/v1/forecast?latitude=30.7074&amp;longitude=-101.1452&amp;daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&amp;timezone=America%2FChicago&amp;forecast_days=16">api.open-meteo.com/v1/forecast?latitude=30.7074&amp;longitude=-101.1452&amp;daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max</a></span>
+WEATHER — OZONA, TEXAS. This plan is deliberately undated; check the live forecast the week you go.<br>
+Example from a model run fetched 2026-12-16 (it will drift — treat as typical West Texas in December, not a promise): daytime highs 57–59 °F (13.7–15.0 °C), overnight lows dipping to about −2.0 °C (28 °F), no measurable rain expected.<br>
+<span class="prov">Open-Meteo forecast API, fields temperature_2m_max / temperature_2m_min / precipitation_sum / precipitation_probability_max, timezone America/Chicago. Live query for any weekend you pick: <a href="https://api.open-meteo.com/v1/forecast?latitude=30.7074&amp;longitude=-101.1452&amp;daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&amp;timezone=America%2FChicago&amp;forecast_days=16">api.open-meteo.com/v1/forecast?latitude=30.7074&amp;longitude=-101.1452&amp;daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max</a></span>
 </div>
 
-<p><strong>Judgement, not data:</strong> highs in the mid-50s °F with sub-freezing nights is normal West Texas in December. Leave Austin after breakfast so you are on US-290/I-10 through the Colorado crossings in daylight, and do not plan to "make up time" after dark — the segment west of Sonora is long, unlit and has little shoulder.</p>
+<p><strong>Judgement, not data:</strong> leave Austin after breakfast so you are on US-290/I-10 through the Colorado crossings in daylight, and do not plan to "make up time" after dark — the segment west of Sonora is long, unlit and has little shoulder. In December expect mid-50s °F highs with sub-freezing nights; other seasons run hot and dusty.</p>
 
 <h3>Why Ozona is the overnight</h3>
 <ul>
@@ -69,10 +68,10 @@ Fri Dec 18: high 15.0 °C (59 °F) · low −0.3 °C (32 °F) · precip 0.0 mm, 
 <li><span class="src">It is the split point our route data produced, and the distances check out.</span> Ozona is 226.7 mi / ~4 h 05 from Austin and still 202.9 mi / ~3 h 27 short of Marfa — so neither day is a slog.
 <span class="prov">OSRM, both queries fetched 2026-12-16: leg 1 above; Ozona → Marfa <a href="https://router.project-osrm.org/route/v1/driving/-101.145180,30.707410;-104.026300,30.308700?overview=false&amp;steps=true">router.project-osrm.org/.../−101.14518,30.70741;−104.0263,30.3087</a></span></li>
 <li><span class="src">No bed is promised here.</span> Ozona is small; book before you leave and have a fallback in Sonora or Fort Stockton if the town is full.
-<span class="prov">Dated search link, built 2026-12-16 for one night Thu Dec 17 → Fri Dec 18: <a href="https://www.booking.com/searchresults.html?ss=Ozona%2C+Texas&amp;checkin=2026-12-17&amp;checkout=2026-12-18">booking.com search results for Ozona, Texas</a> (this link answers HTTP 202 to a plain script rather than 200 — it works in a browser).</span></li>
+<span class="prov">Undated search link (built 2026-12-16) — pick your own dates on the site: <a href="https://www.booking.com/searchresults.html?ss=Ozona%2C+Texas">booking.com search results for Ozona, Texas</a> (this link answers HTTP 202 to a plain script rather than 200 — it works in a browser).</span></li>
 </ul>
 
-<h2>Day 2 — Friday Dec 18: Ozona → Fort Davis → Marfa</h2>
+<h2>Day 2: Ozona → Fort Davis → Marfa</h2>
 <div class="leg">
 LEG 2A — Ozona, Texas → Fort Davis National Historic Site<br>
 Drive ~210 min (3 h 30) / 203.8 mi<br>
@@ -85,9 +84,9 @@ Drive ~43 min / 28.5 mi<br>
 </div>
 <p><strong>The cost of the stop:</strong> going via Fort Davis is 232.3 mi versus 202.9 mi direct — about <strong>29 extra miles and roughly 25 extra minutes</strong>. That is the price of an afternoon in a preserved historic town instead of another hour of empty highway; decide which you want.</p>
 
-<h3>Fort Davis National Historic Site (open Friday)</h3>
+<h3>Fort Davis National Historic Site (open every day but four)</h3>
 <ul>
-<li><span class="src">Hours, straight from the park:</span> park grounds open <strong>8:00 a.m. – 5:00 p.m.</strong> Central Time; visitor centre <strong>8:00 a.m. – 4:30 p.m.</strong> Holiday closures are Thanksgiving Day, Christmas Day, New Year's Day and Martin Luther King Jr. Day — none of which fall on Thu Dec 17 or Fri Dec 18. Self-guided tours of restored buildings, hiking that links to Davis Mountains State Park trails, and a 15-minute film shown every half-hour. Pets on leash permitted.
+<li><span class="src">Hours, straight from the park:</span> park grounds open <strong>8:00 a.m. – 5:00 p.m.</strong> Central Time; visitor centre <strong>8:00 a.m. – 4:30 p.m.</strong> Holiday closures are Thanksgiving Day, Christmas Day, New Year's Day and Martin Luther King Jr. Day — any weekend except those four works. Self-guided tours of restored buildings, hiking that links to Davis Mountains State Park trails, and a 15-minute film shown every half-hour. Pets on leash permitted.
 <span class="prov">NPS official page "Operating Hours &amp; Seasons — Fort Davis National Historic Site", fetched 2026-12-16: <a href="https://www.nps.gov/foda/planyourvisit/hours.htm">nps.gov/foda/planyourvisit/hours.htm</a></span></li>
 <li><span class="src">Fees:</span> $10.00 per person, or $20.00 per vehicle, each valid 7 days; children 15 and under free ($15 motorcycles). Children under 16 free applies to the individual rate as published by NPS.
 <span class="prov">Same NPS page as above: <a href="https://www.nps.gov/foda/planyourvisit/hours.htm">nps.gov/foda/planyourvisit/hours.htm</a></span></li>
@@ -97,18 +96,18 @@ Drive ~43 min / 28.5 mi<br>
 <h2>Arriving in Marfa</h2>
 <p><span class="src">What we could verify today:</span> Wikivoyage describes Marfa as a town of about <strong>1,600 people (its 2019 figure)</strong>, "known for two things: innovative art and mysterious lights", at the junction of US-67/US-90 and Texas Hwy 17 — US-67 runs 60 mi south to Presidio and 26 mi east to Alpine.
 <span class="prov">Wikivoyage article "Marfa", fetched 2026-12-16: <a href="https://en.wikivoyage.org/wiki/Marfa">en.wikivoyage.org/wiki/Marfa</a></span></p>
-<p><strong>What we did not verify, so we are not claiming it:</strong> individual gallery and museum opening hours for Friday Dec 18. We fetched the town's travel guide but stopped short of checking each venue against its own site, so treat any "open daily" claim you read elsewhere as unconfirmed until you check.</p>
+<p><strong>What we did not verify, so we are not claiming it:</strong> individual gallery and museum opening hours for the day you visit. We fetched the town's travel guide but stopped short of checking each venue against its own site, so treat any "open daily" claim you read elsewhere as unconfirmed until you check.</p>
 
-<h2>Winter route checks before you go</h2>
+<h2>Route checks before you go</h2>
 <ul>
-<li><span class="src">Re-check road conditions the morning of Dec 17,</span> not now. West Texas in December brings wind-driven blowing dust and occasional ice on US-67/US-90; a model run from three days ago says nothing about Thursday's pavement. <a href="https://www.wyoroad.info/">Texas wyoroad.info</a> (TxDOT travel-information cameras and road conditions) is the primary source.</li>
+<li><span class="src">Re-check road conditions the morning you drive,</span> not now. West Texas brings wind-driven blowing dust and occasional ice on US-67/US-90 year-round; a model run from last week says nothing about your pavement. <a href="https://www.wyoroad.info/">Texas wyoroad.info</a> (TxDOT travel-information cameras and road conditions) is the primary source.</li>
 <li><span class="src">Fuel up in Ozona or Sonora, not after.</span> The distances above are measured; the spacing of services is not — do not treat our numbers as a promise about gas stations.</li>
-<li><span class="src">Nights near freezing:</span> if your lodging is booked on the strength of a search page rather than a confirmation, confirm by phone. Sub-freezing lows in a small town's motel is a real risk in December.</li>
+<li><span class="src">Nights can bite:</span> if your lodging is booked on the strength of a search page rather than a confirmation, confirm by phone. Sub-freezing lows in a small town's motel are a real risk whenever the forecast calls for cold.</li>
 </ul>
 
 <footer>
 <p><strong>Sources used on this page (all fetched 2026-12-16):</strong> OSRM public routing API for every distance and drive time; Open-Meteo daily forecast for Ozona weather; NPS.gov official hours-and-fees page for Fort Davis National Historic Site; Wikipedia "Ozona, Texas" for the 2020 census population; Wikivoyage "Marfa" for town size and road junctions. Route splitting and stop naming: our own <code>tools/daysplit.py</code>, which is offline-testable and free to re-run.</p>
-<p><strong>Known weak points, stated plainly:</strong> (1) the census API now requires a key, so the Ozona population is quoted from Wikipedia's citation rather than queried by us; (2) no bed availability or rate is promised for Ozona — only a dated search link; (3) Marfa venue hours are unverified; (4) weather is one model run and will drift. If any of those matter to you, they are the four things to check yourself before Thursday.</p>
+<p><strong>Known weak points, stated plainly:</strong> (1) the census API now requires a key, so the Ozona population is quoted from Wikipedia's citation rather than queried by us; (2) no bed availability or rate is promised for Ozona — only an undated search link; (3) Marfa venue hours are unverified; (4) weather is one model run and will drift. If any of those matter to you, they are the four things to check yourself before you go.</p>
 <p>Roadward · free, no signup · <a href="index.html">back to all trip plans</a></p>
 </footer>
 
