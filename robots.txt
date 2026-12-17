@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://jammicha.github.io/roadward/sitemap.xml
