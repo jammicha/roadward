@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Denver to Santa Fe in two drives (any weekend) - overnight Trinidad, Colorado</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#555; --line:#ddd; --accent:#0b5d1e; --prov-bg:#f4f1e8; }
+  * { box-sizing:border-box; }
+  body { font-family:Georgia,'Times New Roman',serif; color:var(--ink); margin:0 auto; max-width:760px; padding:24px 16px 48px; line-height:1.55; background:#fff; }
+  h1 { font-size:1.7em; line-height:1.25; margin-bottom:.2em; }
+  h2 { font-size:1.25em; border-bottom:2px solid var(--ink); padding-bottom:.25em; margin-top:2em; }
+  h3 { font-size:1.05em; margin-bottom:.3em; }
+  .sub { color:var(--muted); font-style:italic; margin-top:0; }
+  .prov { display:block; background:var(--prov-bg); border-left:4px solid #b8a24a; font-family:'Courier New',monospace; font-size:.78em; color:#5a4d1c; padding:4px 8px; margin:6px 0 10px; }
+  .leg { background:#f7f7f7; border:1px solid var(--line); padding:10px 12px; margin:10px 0; font-family:'Courier New',monospace; font-size:.95em; }
+  .wx { border:1px dashed #7aa; background:#eef6f8; padding:8px 12px; margin:10px 0; font-family:'Courier New',monospace; font-size:.85em; }
+  ul { padding-left:1.2em; }
+  li { margin-bottom:.7em; }
+  .src { color:var(--accent); font-weight:bold; font-size:.9em; }
+  footer { margin-top:3em; border-top:2px solid var(--ink); padding-top:1em; font-size:.85em; color:var(--muted); }
+  .stamp-all { text-align:center; font-family:'Courier New',monospace; font-size:.8em; background:#111; color:#7CFC00; padding:6px; margin-bottom:1.5em; letter-spacing:.5px; }
+</style>
+</head>
+<body>
+
+<nav style="font-family:sans-serif;font-size:.9em;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:16px;">
+<strong>Roadward trip plans:</strong>
+<a href="index.html">Home</a> -
+<a href="beacon.html">NYC to Hudson Valley (2 days)</a> -
+<a href="estespark.html">Denver to Estes Park (2 days, winter)</a> -
+<a href="kc-to-slc.html">Kansas City to Salt Lake City (3 days, I-80 winter)</a> -
+<a href="austin-to-marfa.html">Austin to Marfa (2 days)</a> -
+<a href="denver-to-santa-fe.html">Denver to Santa Fe (2 days)</a>
+</nav>
+
+<div class="stamp-all">BUILT 2026-12-17. DRIVE LEGS AND THE OVERNIGHT TOWN CAME FROM A LIVE RUN OF OUR OWN ROUTE SPLITTER; WEATHER, MUSEUM HOURS AND POPULATION NUMBERS WERE FETCHED SEPARATELY WITH curl FROM OSRM, OPEN-METEO AND WIKIPEDIA/WIKIVOYAGE. EVERY DATA POINT HAS A CLICKABLE QUERY UNDER IT.</div>
+
+<h1>Denver to Santa Fe in two drives</h1>
+<p class="sub">Overnight in Trinidad, Colorado, then cross Raton Pass into New Mexico the next day. Any weekend works - this plan is deliberately undated. Built Thu 2026-12-17.</p>
+<span class="prov">DATE LABEL: none on purpose - any weekend works. One thing to check yourself before you go: several Santa Fe museums close for Monday in November-April (listed below), so if your trip is a Mon-Tue pair, plan around it.</span>
+
+<p>The whole Denver to Santa Fe corridor is about <strong>390 miles</strong>, roughly seven hours of pure driving. Splitting it makes both halves sane: you stop at a real town with a hotel and an Amtrak station instead of pushing to Albuquerque on empty plains, and the mountain crossing happens in daylight rather than at dusk.</p>
+
+<h2>How this plan was made (and how to redo it)</h2>
+<p>The legs and the choice of Trinidad as the overnight town were produced by our own open-source route splitter, not typed in by hand. It fetches a live driving route from OSRM, walks the returned turns, splits them into two roughly equal days, then names each stop from an offline gazetteer of US towns:</p>
+<div class="leg">python3 tools/daysplit.py --from "Denver, CO" --to "Santa Fe, NM" 2<br><br>total 389.7 mi - Day 1 ends at Trinidad, Colorado (mile 201) - Day 2 to Santa Fe, New Mexico</div>
+<p class="src">Honest limit of the tool: it picks a town on the route near a sensible split point and reports what it measured. It does not know which motel is good or whether your day should start at 6am instead of 9. Those parts below are fetched facts plus plainly-labelled judgement.</p>
+<p><strong>No detour for the overnight:</strong> the two legs measure 201.0 + 188.6 = 389.6 mi against 389.7 mi for the direct route, so Trinidad sits essentially on your path - you lose nothing by stopping there.</p>
+
+<h2>Day 1: Denver to Trinidad</h2>
+<div class="leg">
+LEG 1 - Denver, Colorado to Trinidad, Colorado<br>
+Drive ~215 min (3 h 35) / 201.0 mi<br>
+<span class="prov">OSRM router.project-osrm.org /route/v1/driving from Denver -104.9903,39.7392 to Trinidad -104.52171,37.09941, fetched 2026-12-17. Query: <a href="https://router.project-osrm.org/route/v1/driving/-104.990300,39.739200;-104.521710,37.099410?overview=false&amp;steps=true">router.project-osrm.org/route/v1/driving/-104.9903,39.7392;-104.52171,37.09941</a></span>
+</div>
+
+<div class="wx">
+WEATHER - TRINIDAD, COLORADO. This plan is deliberately undated; check the live forecast the week you go.<br>
+Example from a model run fetched 2026-12-17 (it will drift): daytime highs in the 40s F falling to near or below zero by day seven, overnight lows down to about -4 F (-20 C), and roughly half an inch of snow in one event late in the window. Treat this as typical Colorado high-plains winter, not a promise.<br>
+<span class="prov">Open-Meteo forecast API, fields temperature_2m_max / temperature_2m_min / precipitation_sum / precipitation_probability_max, timezone America/Denver. Live query for any weekend you pick: <a href="https://api.open-meteo.com/v1/forecast?latitude=37.0994&amp;longitude=-104.5217&amp;daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&amp;timezone=America%2FDenver&amp;forecast_days=16">api.open-meteo.com/v1/forecast?latitude=37.0994&amp;longitude=-104.5217&amp;daily=temperature_2m_max,temperature_2m_min,precipitation_sum</a></span>
+</div>
+
+<p><strong>Judgement, not data:</strong> leave Denver in the morning so you clear Colorado Springs and Walsenburg before dark. The stretch south of Walsenburg is high, windy and open; in winter it can ice over with little warning. Do not "make up time" after nightfall.</p>
+
+<h3>Why Trinidad is the overnight</h3>
+<ul>
+<li><span class="src">It is a real town on your road, not a junction.</span> Trinidad is the county seat of Las Animas County and its most populous municipality, with <strong>8,329 people at the 2020 census</strong>; it sits on Interstate 25 about 30 minutes north of the New Mexico border.<br>
+<span class="prov">Wikipedia article "Trinidad, Colorado", fetched 2026-12-17 (the figure is that page's citation of the U.S. Census Bureau decennial count): <a href="https://en.wikipedia.org/wiki/Trinidad,_Colorado">en.wikipedia.org/wiki/Trinidad,_Colorado</a>. Wikivoyage article "Trinidad (Colorado)" for the I-25 and border facts, same date: <a href="https://en.wikivoyage.org/wiki/Trinidad_(Colorado)">en.wikivoyage.org/wiki/Trinidad_(Colorado)</a></span></li>
+<li><span class="src">It has an actual hotel street.</span> Wikivoyage lists the Quality Inn (3125 Toupal Dr, +1 719-497-8000, check-in 3PM) and Days Inn &amp; Suites Trinidad (900 West Adams, +1 719-497-8080). Call ahead in winter - mountain storms empty rooms fast.<br>
+<span class="prov">Wikivoyage "Trinidad (Colorado)", Sleep section, fetched 2026-12-17: <a href="https://en.wikivoyage.org/wiki/Trinidad_(Colorado)">en.wikivoyage.org/wiki/Trinidad_(Colorado)</a></span></li>
+<li><span class="src">You can also arrive without driving.</span> Amtrak's Southwest Chief (Los Angeles-Chicago) stops at Trinidad Station, 110 West Pine St.<br>
+<span class="prov">Same Wikivoyage article, "By train", fetched 2026-12-17: <a href="https://en.wikivoyage.org/wiki/Trinidad_(Colorado)">en.wikivoyage.org/wiki/Trinidad_(Colorado)</a></span></li>
+<li><span class="src">Free, low-effort thing to do there:</span> the A.R. Mitchell Memorial Museum of Western Art (150 E Main St) is listed as <strong>Tue-Sat 10AM-4PM and free</strong>. If your Monday arrives early, that is a real afternoon in an old coal-and-rail town.<br>
+<span class="prov">Wikivoyage "Trinidad (Colorado)", See section, fetched 2026-12-17: <a href="https://en.wikivoyage.org/wiki/Trinidad_(Colorado)">en.wikivoyage.org/wiki/Trinidad_(Colorado)</a></span></li>
+</ul>
+
+<h2>Day 2: Trinidad to Santa Fe over Raton Pass</h2>
+<div class="leg">
+LEG 2 - Trinidad, Colorado to Santa Fe, New Mexico<br>
+Drive ~196 min (3 h 16) / 188.6 mi<br>
+<span class="prov">OSRM router.project-osrm.org /route/v1/driving from Trinidad -104.52171,37.09941 to Santa Fe -105.9378,35.6870, fetched 2026-12-17. Query: <a href="https://router.project-osrm.org/route/v1/driving/-104.521710,37.099410;-105.937800,35.687000?overview=false&amp;steps=true">router.project-osrm.org/route/v1/driving/-104.52171,37.09941;-105.9378,35.687</a></span>
+</div>
+
+<p><strong>The one hard part of this trip:</strong> I-25 climbs over Raton Pass at the Colorado-New Mexico state line at <strong>7,834 ft (2,388 m)</strong>, and that same pass carries both the interstate and a railroad. It is the highest point on your route, it is exposed, and in winter it can ice or blow shut with little notice.</p>
+<span class="prov">Wikipedia article "Raton Pass", fetched 2026-12-17: <a href="https://en.wikipedia.org/wiki/Raton_Pass">en.wikipedia.org/wiki/Raton_Pass</a></span>
+
+<p><strong>Judgement, not data:</strong> leave Trinidad after breakfast and cross Raton Pass in the middle of the day. If a storm is over the pass when you wake up, wait it out in Trinidad rather than driving into it - there is nowhere to shelter on that stretch. Check pavement conditions before you depart:
+<a href="https://www.codot.gov/">Colorado DOT</a> and <a href="https://www.dot.state.nm.us/">New Mexico DOT</a>.</p>
+
+<h2>Arriving in Santa Fe</h2>
+<p><span class="src">What we could verify today:</span> Santa Fe is the state capital, sits at about 6,998 ft elevation - <strong>the highest-altitude US state capital</strong> - and had <strong>87,505 people at the 2020 census</strong>.
+<span class="prov">Wikipedia article "Santa Fe, New Mexico", fetched 2026-12-17 (population figure is that page's citation of the U.S. Census Bureau decennial count): <a href="https://en.wikipedia.org/wiki/Santa_Fe,_New_Mexico">en.wikipedia.org/wiki/Santa_Fe,_New_Mexico</a></span></p>
+
+<h3>Museums with real published hours (pick one)</h3>
+<ul>
+<li><span class="src">Palace of the Governors / New Mexico History Museum</span>, 105 E Palace Ave, +1 505 476-5200. Listed as <strong>Daily 10AM-5PM, closed Mondays Nov-Apr</strong> (open Fridays 5-7PM May-Oct and the first Friday of each month Nov-Apr); $12 adults, youth 16 and under free, free after 5PM on Fridays. It is described as the oldest public building in the United States - a 17th-century structure that once served as the territorial capitol.<br>
+<span class="prov">Wikivoyage article "Santa Fe", See section, fetched 2026-12-17 (page notes its own hours entry was updated Jul 2022 - reconfirm by phone before a winter trip): <a href="https://en.wikivoyage.org/wiki/Santa_Fe">en.wikivoyage.org/wiki/Santa_Fe</a></span></li>
+<li><span class="src">Georgia O'Keeffe Museum</span>, 217 Johnson St, +1 505 946-1000. Listed as <strong>Daily 9AM-5PM, Fridays open until 7PM</strong>; $20 adults, youth 17 and under free; the after-5PM-free offer applies to New Mexico residents on the first Friday of each month.<br>
+<span class="prov">Same Wikivoyage article, fetched 2026-12-17 (entry updated Dec 2022): <a href="https://en.wikivoyage.org/wiki/Santa_Fe">en.wikivoyage.org/wiki/Santa_Fe</a></span></li>
+<li><span class="src">Museum Hill cluster:</span> the Museum of International Folk Art, Museum of Indian Arts &amp; Culture and Museum of Spanish Colonial Art are all on Camino Lejo, listed as <strong>Daily 10AM-5PM May-Oct but closed Mondays Nov-Apr</strong>, $12 / $12 / $10 adults.<br>
+<span class="prov">Same Wikivoyage article, fetched 2026-12-17: <a href="https://en.wikivoyage.org/wiki/Santa_Fe">en.wikivoyage.org/wiki/Santa_Fe</a></span></li>
+<li><span class="src">One pass instead of four tickets:</span> the Palace of the Governors, New Mexico Museum of Art, International Folk Art and Indian Arts &amp; Culture are sub-units of the Museum of New Mexico; a shared $20 pass covers all four plus the Museum of Spanish Colonial Art for four days.<br>
+<span class="prov">Same Wikivoyage article, Museums section, fetched 2026-12-17: <a href="https://en.wikivoyage.org/wiki/Santa_Fe">en.wikivoyage.org/wiki/Santa_Fe</a></span></li>
+</ul>
+
+<h3>Getting around without a car</h3>
+<ul>
+<li><span class="src">Free shuttle:</span> Santa Fe Trails Route M runs between the State Capitol, along East Alameda Street and Museum Hill about hourly, <strong>7AM-7PM weekdays and 10AM-5PM weekends</strong>. The older free "Santa Fe Pickup" museum shuttle is listed as suspended indefinitely.<br>
+<span class="prov">Wikivoyage article "Santa Fe", Get around section, fetched 2026-12-17 (entry updated Dec 2022): <a href="https://en.wikivoyage.org/wiki/Santa_Fe">en.wikivoyage.org/wiki/Santa_Fe</a></span></li>
+<li><span class="src">City buses:</span> Santa Fe Trails, +1 505 955-2001 - $1 fare, $2 day pass, cash only with exact change from the driver; youth under 18 free.<br>
+<span class="prov">Same Wikivoyage article, fetched 2026-12-17: <a href="https://en.wikivoyage.org/wiki/Santa_Fe">en.wikivoyage.org/wiki/Santa_Fe</a></span></li>
+<li><span class="src">If you want to skip the drive home entirely:</span> the Rail Runner Express connects Santa Fe and Albuquerque with four stations, day pass listed at $5-10 - so a one-way rail leg back is a real option if you are tired of driving.<br>
+<span class="prov">Same Wikivoyage article, fetched 2026-12-17: <a href="https://en.wikivoyage.org/wiki/Santa_Fe">en.wikivoyage.org/wiki/Santa_Fe</a></span></li>
+</ul>
+
+<h2>Route checks before you go</h2>
+<ul>
+<li><span class="src">Re-check the pass, not the plan,</span> on the morning you drive. Our 389.7-mile split and both leg times are measurements of today's road network; a storm over Raton Pass changes nothing about them except how long it takes.</li>
+<li><span class="src">Confirm lodging by phone in winter.</span> We list two Trinidad motels with numbers, but no bed availability or rate is promised - only the undated fact that they exist per Wikivoyage.</li>
+<li><span class="src">Museum hours above are as published on Wikivoyage and were last updated by its editors between 2017 and 2022.</span> Call before you drive to a Monday closure in Nov-Apr; that single detail decides whether your two-day plan works.</li>
+<li><span class="src">Fuel up in Trinidad or Raton,</span> not after. Distances above are measured; the spacing of services is not.</li>
+</ul>
+
+<footer>
+<p><strong>Sources used on this page (all fetched 2026-12-17):</strong> OSRM public routing API for both leg distances and drive times; Open-Meteo daily forecast for Trinidad weather; Wikipedia "Trinidad, Colorado", "Santa Fe, New Mexico" and "Raton Pass" for population, elevation and pass facts; Wikivoyage "Trinidad (Colorado)" and "Santa Fe" for hotels, museums with hours, transit and fares. Route splitting and stop naming: our own <code>tools/daysplit.py</code>, which is offline-testable and free to re-run.</p>
+<p><strong>Known weak points, stated plainly:</strong> (1) the census API now requires a key, so both populations are quoted from Wikipedia's citations rather than queried by us; (2) museum hours come from Wikivoyage entries last edited 2017-2022 and are unconfirmed against each venue's own site; (3) no bed availability or rate is promised for Trinidad; (4) the weather block is one model run and will drift. Those four are the things to check yourself before you go.</p>
+<p>Roadward - free, no signup - <a href="index.html">back to all trip plans</a></p>
+</footer>
+
+</body>
+</html>
