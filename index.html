@@ -55,6 +55,11 @@
 
 <span class="prov">WHY THIS IS DIFFERENT FROM AN AI ANSWER: an AI can invent a plausible 4-hour drive that is really 6. Here the number is printed next to the OSRM query that produced it, so you can check it in one click — and spot it when the forecast has moved.</span>
 
+<div class="card" style="border:2px solid var(--accent);background:#f3f8f3;">
+<h3><a href="plan.html">Plan your own route →</a></h3>
+<p>Enter a start, a destination, a date and how many hours a day you want to drive. Roadward splits the route into daily drives, picks a town for each night, draws the map and adds the forecast, live in your browser. The link it gives you is shareable.</p>
+</div>
+
 <h2>Trip plans</h2>
 
 <div class="card">
@@ -87,13 +92,13 @@
 
 <h2>What it is not (yet)</h2>
 <ul>
-<li><strong>No app and no signup.</strong> These plans are written by hand from live API queries and baked into static HTML. The day-splitting logic that would generate them for an arbitrary route exists as a script, not a service.</li>
+<li><strong>No signup, no install.</strong> The <a href="plan.html">planner</a> runs in your browser against free public APIs, so it can be slow or fail at busy times. The hand-made trip pages below go further, with sights and opening hours checked one by one.</li>
 <li><strong>Weather is a forecast, not a promise.</strong> Models move; re-fetch before you drive. Where a page quotes a temperature it says which model run it came from.</li>
 <li><strong>Hours are only as good as the source.</strong> Anything we could not verify is labelled "confirm before you go" rather than guessed.</li>
 </ul>
 
 <h2>Want one for your route?</h2>
-<p>Tell us start, end, dates and how many hours a day you want to drive — <a href="https://github.com/jammicha/roadward/issues">open an issue on the repo</a> with that and we will publish a plan the same way. No account needed on either side.</p>
+<p><a href="plan.html">Use the planner</a> for daily drives, overnight towns and weather in about ten seconds. For a full hand-checked page with sights and opening hours, <a href="https://github.com/jammicha/roadward/issues">open an issue on the repo</a> with your start, end, dates and hours per day.</p>
 
 <footer>
 <p>Want a plan for your own route? <a href="https://github.com/jammicha/roadward/issues/new?template=route-request.md">Request a route</a>.</p>
