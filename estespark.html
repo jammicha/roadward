@@ -21,7 +21,10 @@
   li { margin-bottom:.7em; }
   .src { color:var(--accent); font-weight:bold; font-size:.9em; }
   footer { margin-top:3em; border-top:2px solid var(--ink); padding-top:1em; font-size:.85em; color:var(--muted); }
-  .stamp-all { text-align:center; font-family:'Courier New',monospace; font-size:.8em; background:#111; color:#7CFC00; padding:6px; margin-bottom:1.5em; letter-spacing:.5px; }
+  .stamp-all { font-family:sans-serif; font-size:.85em; color:var(--muted); border-bottom:1px solid var(--line); padding:0 0 8px; margin-bottom:1.2em; }
+  .glance { border-collapse:collapse; width:100%; font-family:sans-serif; font-size:.9em; margin:12px 0 20px; }
+  .glance th, .glance td { border:1px solid var(--line); padding:6px 8px; text-align:left; }
+  .glance th { background:#f4f4f4; }
 </style>
 </head>
 <body>
@@ -37,7 +40,7 @@
 </nav>
 
 
-<div class="stamp-all">EVERY NUMBER ON THIS PAGE WAS FETCHED LIVE FROM A PUBLIC API — WEATHER AND DRIVE TIMES RE-FETCHED 2026-12-16, THE DAY THIS PLAN WAS BUILT. NO AI GUESSES, NO MADE-UP NUMBERS. CLICKABLE SOURCE QUERIES BELOW EVERY DATA POINT.</div>
+<div class="stamp-all">Drive times from OSRM, weather from Open-Meteo, sights from Wikivoyage and nps.gov, all checked Wed Dec 16, 2026. Each number links to its source; recheck weather the morning you drive.</div>
 
 <h1>Denver → Estes Park: a real 2-day weekend road trip</h1>
 <p class="sub">Overnight in Estes Park at ~2,300 m elevation · This coming weekend: Sat Dec 19 – Sun Dec 20, 2026 (built 2026-12-16).</p>
@@ -45,6 +48,9 @@
 
 <p>This is a hand-made example of what a verified, no-account road-trip plan looks like — this time in winter. Drive times, distances, coordinates and sights were fetched with curl on <strong>2026-12-16</strong> from OSRM, Nominatim (OpenStreetMap), Wikivoyage and Open-Meteo, plus nps.gov for Rocky Mountain National Park road status — then baked into this one static HTML file. It is free; there is no signup and no paywall.</p>
 
+<h2>At a glance</h2>
+<table class="glance"><tr><th>Day</th><th>Drive</th><th>Miles</th><th>Time</th><th>Night</th><th>Forecast low</th></tr><tr><td>Sat Dec 19</td><td>Denver → Estes Park (US-36 W)</td><td>65</td><td>~1 h 40 m</td><td>Estes Park</td><td>25°F</td></tr><tr><td>Sun Dec 20</td><td>Estes Park → Denver</td><td>64</td><td>~1 h 40 m</td><td>—</td><td>—</td></tr></table>
+<p class="sub">Lodging is not booked or verified on this page: search <a href="https://www.booking.com/city/us/estes-park.html">Booking.com — Estes Park</a> for Dec 19–20 or call the places listed at the bottom.</p>
 <h2>The winter caveat, up front</h2>
 <p>Estes Park sits at about 2,300 m elevation. The park's headline attraction — the Trail Ridge Road drive over the Continental Divide to Grand Lake — is <strong>closed in December</strong>: nps.gov states it "is a seasonal road that is closed to through travel from mid-October to late May," and Wikivoyage agrees ("usually opens at the end of May and closes sometime in October"). This plan therefore uses the east entrance (US-36, Beaver Meadows) which stays open year-round, and flags everything else honestly instead of pretending it's open.</p>
 <span class="prov">Source used: <a href="https://www.nps.gov/romo/planyourvisit/hours.htm">nps.gov "Hours &amp; Dates" for Rocky Mountain National Park</a>, fetched 2026-12-16 (HTTP 200). Seasonal-route quote: <a href="https://en.wikivoyage.org/wiki/Estes_Park">Wikivoyage article "Estes Park"</a>, ==Get in== section, same fetch date.</span>
@@ -60,26 +66,26 @@ Drive ~98 min / 103.8 km (OSRM duration 5,850 s, distance 103,838 m)<br>
 
 <div class="wx">
 WEATHER — DENVER:<br>
-Sat Dec 19: max 13.7 °C · min 3.2 °C · precip 0.0 mm<br>
-Sun Dec 20: max 11.9 °C · min 5.0 °C · precip 0.0 mm<br>
+Sat Dec 19: high 57°F · low 38°F · no rain<br>
+Sun Dec 20: high 53°F · low 41°F · no rain<br>
 <span class="prov">Open-Meteo daily forecast (temperature_2m_max/min, precipitation_sum, snowfall_sum), fetched 2026-12-16 for Denver coords 39.7392, −104.9849. Query: <a href="https://api.open-meteo.com/v1/forecast?latitude=39.7392&amp;longitude=-104.9849&amp;daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum&amp;timezone=America%2FDenver&amp;start_date=2026-12-19&amp;end_date=2026-12-20">api.open-meteo.com/v1/forecast?latitude=39.7392&amp;longitude=-104.9849&amp;daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum</a></span>
 </div>
 
 <div class="wx">
 WEATHER — ESTES PARK:<br>
-Sat Dec 19: max 6.8 °C · min −3.9 °C · precip 0.0 mm · snowfall 0.0 cm<br>
-Sun Dec 20: max 9.9 °C · min −0.9 °C · precip 0.0 mm · snowfall 0.0 cm<br>
+Sat Dec 19: high 44°F · low 25°F · no rain or snow<br>
+Sun Dec 20: high 50°F · low 30°F · no rain or snow<br>
 <span class="prov">Open-Meteo daily forecast, fetched 2026-12-16 for Estes Park coords 40.3772, −105.5232. Query: <a href="https://api.open-meteo.com/v1/forecast?latitude=40.3772&amp;longitude=-105.5232&amp;daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum&amp;timezone=America%2FDenver&amp;start_date=2026-12-19&amp;end_date=2026-12-20">api.open-meteo.com/v1/forecast?latitude=40.3772&amp;longitude=-105.5232&amp;daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum</a></span>
 </div>
 
-<p>Cold and completely dry is the forecast: zero rain and zero snow both days in town, but sub-freezing nights (down to −3.9 °C). No precipitation is forecast on the drive, so chains are unlikely to be needed — but mountain roads ice over overnight even without snowfall, so leave early rather than at dawn and check CDOT road conditions before departing.</p>
+<p>Cold and completely dry is the forecast: zero rain and zero snow both days in town, but sub-freezing nights (down to 25°F). No precipitation is forecast on the drive, so chains are unlikely to be needed — but mountain roads ice over overnight even without snowfall, so leave early rather than at dawn and check CDOT road conditions before departing.</p>
 
 <h2>Day 1 — Saturday Dec 19: Estes Park</h2>
-<p>Aim to arrive mid-morning. The town is small and walkable: Elk Avenue and Moraine Avenue run through the middle, and elk (wapiti) are a year-round part of streetscape here — Wikivoyage lists wildlife viewing among the top things to see.</p>
+<p>Aim to arrive mid-morning. The town is small and walkable: Elkhorn Avenue and Moraine Avenue run through the middle, and elk (wapiti) are a year-round part of streetscape here — Wikivoyage lists wildlife viewing among the top things to see.</p>
 
 <h3>Sights &amp; activities</h3>
 <ul>
-<li><span class="src">Elk and other wildlife around town</span> — elk, bighorn sheep and mule deer are listed first among Estes Park's sights on Wikivoyage. Free, year-round, no hours to verify; best with binoculars and warm layers given the forecast low of −3.9 °C.<br>
+<li><span class="src">Elk and other wildlife around town</span> — elk, bighorn sheep and mule deer are listed first among Estes Park's sights on Wikivoyage. Free, year-round, no hours to verify; best with binoculars and warm layers given the forecast low of 25°F.<br>
 <span class="prov">Source used: <a href="https://en.wikivoyage.org/wiki/Estes_Park">Wikivoyage article "Estes Park"</a>, ==See== section, fetched 2026-12-16.</span></li>
 
 <li><span class="src">The Stanley Hotel</span> — 333 Wonderview Ave, +1 970 586-3371. The historic three-star hotel that inspired Stephen King's <em>The Shining</em>; a landmark you can walk up to or have a drink in the lobby even if you're not staying. Wikivoyage lists it at lat 40.382863, lon −105.519199; Nominatim independently geocodes "The Stanley Hotel" to 40.3830, −105.5194 (~20 m apart — both sources agree). Lobby access and December events not verified — call ahead.<br>
@@ -97,7 +103,7 @@ Sun Dec 20: max 9.9 °C · min −0.9 °C · precip 0.0 mm · snowfall 0.0 cm<br
 <li><span class="src">The Donut Haus</span> — 342 Moraine Ave, +1 970 586-2988. Wikivoyage's only listed restriction is "closed Mondays," so a Saturday visit matches the listing; its site returns HTTP 200 but shows no hours (parked page), so <strong>December operation unconfirmed</strong> — phone above.<br>
 <span class="prov">Source used: <a href="https://en.wikivoyage.org/wiki/Estes_Park">Wikivoyage article "Estes Park"</a>, ==Eat== (Budget) entry; donuthaus-estespark.com fetched 2026-12-16.</span></li>
 
-<li><span class="src">Dinner options on Elk Avenue</span> — The Grubsteak Restaurant (134 W Elkhorn Ave, +1 970 586-8838; Wikivoyage lists hours 11 AM–8 PM) or Ed's Cantina (390 E. Elkhorn Ave, +1 970 586-2919). Both are long-running local listings; December/winter hours not verified — edscantina.com blocked automated fetches (HTTP 403), so call ahead.<br>
+<li><span class="src">Dinner options on Elkhorn Avenue</span> — The Grubsteak Restaurant (134 W Elkhorn Ave, +1 970 586-8838; Wikivoyage lists hours 11 AM–8 PM) or Ed's Cantina (390 E. Elkhorn Ave, +1 970 586-2919). Both are long-running local listings; December/winter hours not verified — edscantina.com blocked automated fetches (HTTP 403), so call ahead.<br>
 <span class="prov">Source used: <a href="https://en.wikivoyage.org/wiki/Estes_Park">Wikivoyage article "Estes Park"</a>, ==Eat== (Mid-range) entries, fetched 2026-12-16.</span></li>
 </ul>
 
