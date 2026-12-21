@@ -63,13 +63,13 @@
 </nav>
 
 
-<div class="stamp-all">Drive times from OSRM, weather from Open-Meteo, hours from official sites, all checked Wed Dec 16, 2026. Each number links to its source; recheck weather and road status the morning you drive.</div>
+<div class="stamp-all">Drive times from OSRM and hours from official sites checked Wed Dec 16, 2026; every number links to its source. Weather is a live Open-Meteo query for Dec 26–28, not pinned to a model run — pull it the morning you drive, along with road status.</div>
 
 <h1>Kansas City → Salt Lake City in Three Drives — only one of them is all-I-80</h1>
 <p class="sub">Saturday December 26 – Monday December 28, 2026 · ~1,074 miles as a single OSRM quote (the three day-legs below sum to 1,077.4 mi) · two overnights (North Platte NE, Rawlins WY)</p>
 
 <h2>At a glance</h2>
-<table class="glance"><tr><th>Day</th><th>Drive</th><th>Miles</th><th>Time</th><th>Night</th><th>Forecast low</th></tr><tr><td>Sat Dec 26</td><td>Kansas City → North Platte NE</td><td>418</td><td>~7½ h</td><td>North Platte</td><td>21°F</td></tr><tr><td>Sun Dec 27</td><td>North Platte → Rawlins WY</td><td>368</td><td>~6¼ h</td><td>Rawlins</td><td>17°F</td></tr><tr><td>Mon Dec 28</td><td>Rawlins → Salt Lake City</td><td>291</td><td>~5 h</td><td>—</td><td>—</td></tr></table>
+<table class="glance"><tr><th>Day</th><th>Drive</th><th>Miles</th><th>Time</th><th>Night</th><th>Overnight low</th></tr><tr><td>Sat Dec 26</td><td>Kansas City → North Platte NE</td><td>418</td><td>~7½ h</td><td>North Platte</td><td><a href="https://api.open-meteo.com/v1/forecast?latitude=41.136800&amp;longitude=-100.761300&amp;daily=temperature_2m_min&amp;temperature_unit=fahrenheit&amp;timezone=America/Chicago&amp;start_date=2026-12-26&amp;end_date=2026-12-28">live query</a></td></tr><tr><td>Sun Dec 27</td><td>North Platte → Rawlins WY</td><td>368</td><td>~6¼ h</td><td>Rawlins</td><td><a href="https://api.open-meteo.com/v1/forecast?latitude=41.790800&amp;longitude=-107.239200&amp;daily=temperature_2m_min&amp;temperature_unit=fahrenheit&amp;timezone=America/Denver&amp;start_date=2026-12-26&amp;end_date=2026-12-28">live query</a></td></tr><tr><td>Mon Dec 28</td><td>Rawlins → Salt Lake City</td><td>291</td><td>~5 h</td><td>—</td><td>—</td></tr></table>
 <h2>The route in one line</h2>
 <p><strong>Day 1:</strong> US 169 north out of Kansas City, then I-29/US 71 for ~80 miles into Nebraska, then Highway 2 west through Otoe County to <strong>Lincoln NE</strong>, then I-80 west for about 219 miles to North Platte. <em>Omaha is not on this route</em> — it sits 39.7 mi off the fetched polyline (measured below).<br><strong>Day 2:</strong> the only all-I-80 day: about 362 miles of I-80 west from North Platte, past Ogallala, Sidney and Cheyenne, over the summit to Laramie, then past Arlington and Elk Mountain into Rawlins.<br><strong>Day 3:</strong> I-80 west across south-west Wyoming through Rock Springs — <strong>Evanston, then Wanship/Hoytsville and Jeremy Ranch over Parley's Summit</strong>, Sugar House, downtown Salt Lake City. No Ogden: it is 32.2 mi off this route.</p>
 <div class="leg">Corrections measured with OSRM on Dec 16, 2026 (each adds distance to the quoted legs):<br>
@@ -92,15 +92,11 @@ Day 3 via Golden Spike (Rawlins → Corinne → Salt Lake City): <strong>381.5 m
 </ul>
 <p>The North Platte + Rawlins plan is the only split where <strong>all three days sit between ~4¾ and ~7½ hours of driving</strong>, leaving buffer for December road conditions. Lodging: <a href="https://www.booking.com/city/us/north-platte.html">Booking.com — North Platte</a> and <a href="https://www.booking.com/city/us/rawlins.html">Booking.com — Rawlins</a>. Book early; this is the holiday week.</p>
 
-<h2>Forecast (fetched Dec 16, 2026 — will change; recheck day-of)</h2>
-<div class="wx"><strong>Both overnight towns — one fetch on Wed Dec 16, 2026 (recheck day-of)</strong><br>
-<strong>North Platte, NE</strong> (times in America/Chicago) · <a href="https://api.open-meteo.com/v1/forecast?latitude=41.136800&amp;longitude=-100.761300&amp;daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum&amp;temperature_unit=fahrenheit&amp;windspeed_unit=mph&amp;timezone=America/Chicago&amp;start_date=2026-12-26&amp;end_date=2026-12-28">Open-Meteo query</a><br>
-Sat Dec 26: high 33.4°F / low 20.7°F · Sun Dec 27: high 43.2°F / low 24.3°F · Mon Dec 28: high 44.6°F / low 29.7°F<br>
-Max precip probability 1% / 3% / 3%; forecast snowfall 0 in all three days.<br><br>
-<strong>Rawlins, WY</strong> (times in America/Denver) · <a href="https://api.open-meteo.com/v1/forecast?latitude=41.790800&amp;longitude=-107.239200&amp;daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum&amp;temperature_unit=fahrenheit&amp;windspeed_unit=mph&amp;timezone=America/Denver&amp;start_date=2026-12-26&amp;end_date=2026-12-28">Open-Meteo query</a><br>
-Sat Dec 26: high 24.4°F / low 15.8°F · Sun Dec 27: high 26.8°F / low 16.7°F · Mon Dec 28: high 33.4°F / low 19.8°F<br>
-Max precip probability 2% / 3% / 6%; forecast snowfall 0 in all three days.</div>
-<p>Cold and mostly dry at build time — but Rawlins mornings start below freezing, and a Wyoming storm can rewrite this in a day. Chain up or carry traction aids if you're not used to it.</p>
+<h2>Forecast — live Open-Meteo queries for Dec 26–28 (check the morning you drive)</h2>
+<div class="wx"><strong>Overnight lows and highs for each town, straight from the model — not pinned to any build-time fetch:</strong><br>
+<strong>North Platte, NE</strong> (times in America/Chicago) · <a href="https://api.open-meteo.com/v1/forecast?latitude=41.136800&amp;longitude=-100.761300&amp;daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum&amp;temperature_unit=fahrenheit&amp;windspeed_unit=mph&amp;timezone=America/Chicago&amp;start_date=2026-12-26&amp;end_date=2026-12-28">Open-Meteo query for Sat–Mon</a><br>
+<strong>Rawlins, WY</strong> (times in America/Denver) · <a href="https://api.open-meteo.com/v1/forecast?latitude=41.790800&amp;longitude=-107.239200&amp;daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum&amp;temperature_unit=fahrenheit&amp;windspeed_unit=mph&amp;timezone=America/Denver&amp;start_date=2026-12-26&amp;end_date=2026-12-28">Open-Meteo query for Sat–Mon</a></div>
+<p>Expect cold nights on this corridor even when the forecast looks dry — Wyoming mornings start below freezing and a storm can rewrite the picture in a day. Chain up or carry traction aids if you're not used to it.</p>
 
 <h2>Day 1 — Saturday December 26: Kansas City → North Platte</h2>
 <div class="leg">Drive: <strong>417.9 mi / ~7 h 28 m</strong> (OSRM duration 26,878 s) · KC → US 169 N → I-29/US 71 N → NE Highway 2 W through Otoe County → Lincoln NE → I-80 W → North Platte<br><a href="https://router.project-osrm.org/route/v1/driving/-94.5786,39.0997;-100.7613,41.1368?overview=false">OSRM query link</a></div>
@@ -127,13 +123,13 @@ Max precip probability 2% / 3% / 6%; forecast snowfall 0 in all three days.</div
 <p class="sub"><strong>No Ogden on this route:</strong> the fetched path stays south of it (Ogden is 32.2 mi off the polyline). "Echo" was not confirmed by reverse geocoding either.</p>
 <ul>
   <li><strong>Optional detour: Golden Spike National Historical Park, near Corinne UT</strong> — the site of the 1869 golden spike, and <em>not on this route</em>: it sits 55.6 mi off the fetched polyline, and routing Rawlins → Corinne → Salt Lake City costs <strong>381.5 mi / ~6 h 39 m</strong> against <strong>291.4 mi / ~4 h 51 m</strong>, i.e. <strong>+90.1 mi and about 1 h 48 m</strong> (query above). Winter hours: <span class="src">"Thursday–Monday 9:00 AM – 5:00 PM MST, closed Tuesday &amp; Wednesday"</span> (<a href="https://www.nps.gov/gosp/planyourvisit/hours.htm">nps.gov/gosp hours page</a>, last updated Oct 30, 2026). Dec 28 is a Monday → open. The same page warns of weather-related closures — check before detouring.</li>
-  <li>This leg climbs over the Rockies and drops into Utah's valleys; expect colder temperatures and possible blowing snow even when the forecast looks clean (today's model run has Rawlins overnight lows between about 16°F and 20°F for these dates, per the Open-Meteo query above).</li>
+  <li>This leg climbs over the Rockies and drops into Utah's valleys; expect colder temperatures and possible blowing snow even when the forecast looks clean — pull the Rawlins live query above for your night of Dec 27 before you go.</li>
 </ul>
 
 <footer>
 <p>Want a plan for your own route? <a href="https://github.com/jammicha/roadward/issues/new?template=route-request.md">Request a route</a>.</p>
 <strong>Roadward</strong> — trip pages where every number has a source. Built Wed Dec 16, 2026.<br>
-Drive times and distances: OSRM (router.project-osrm.org), fetched Dec 16, 2026 — query links on each leg. Weather: Open-Meteo, fetched Dec 16, 2026 for the exact trip dates — query links above; forecasts change, recheck before you drive. Hours: official park/zoo pages as linked and quoted inline. Anything marked "confirm before you go" is exactly that. Have a good holiday crossing.
+Drive times and distances: OSRM (router.project-osrm.org), fetched Dec 16, 2026 — query links on each leg. Weather: live Open-Meteo queries for the trip dates — links above, so pull them the morning you drive instead of trusting any snapshot. Hours: official park/zoo pages as linked and quoted inline. Anything marked "confirm before you go" is exactly that. Have a good holiday crossing.
 </footer>
 
 <script data-goatcounter="https://roadward.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
