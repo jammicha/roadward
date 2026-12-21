@@ -10,27 +10,108 @@
 
   // ---------- pure helpers (tested in node) ----------
 
+  // OSRM's public car profile drives at 80% of posted limits, so its times run long.
+  // Checked Dec 21, 2026 on 9 US routes against typical published drive times: real
+  // driving took 0.80-0.93 of OSRM's time (median about 0.83). 0.87 errs on the long side, so a day rarely runs over your limit.
+  var SPEED_FACTOR = 0.87;
+  var MAX_TOWN_KM = 8;      // a night's town must be within ~5 miles of the route
+
   function numDays(totalSeconds, hoursPerDay) {
     if (!(hoursPerDay > 0)) throw new Error('hours per day must be positive');
     return Math.max(1, Math.ceil(totalSeconds / (hoursPerDay * 3600) - 1e-9));
   }
 
-  // Given route coordinates [[lon,lat],...] and per-segment durations (seconds),
-  // return the coordinates where each of the nDays-1 nights should fall, splitting
-  // the driving time evenly.
-  function splitPoints(coords, segDurations, nDays) {
-    var n = Math.min(coords.length - 1, segDurations.length);
-    var total = 0, i;
-    for (i = 0; i < n; i++) total += segDurations[i];
-    var points = [], cum = 0, k = 1;
-    for (i = 0; i < n && k < nDays; i++) {
-      cum += segDurations[i];
-      while (k < nDays && cum >= (total * k) / nDays) {
-        points.push({ lon: coords[i + 1][0], lat: coords[i + 1][1], atSeconds: cum });
-        k++;
+  // Cumulative time and distance at each route vertex (length n+1).
+  function cumulative(segDur, segDist, factor) {
+    var T = [0], D = [0];
+    for (var i = 0; i < segDur.length; i++) {
+      T.push(T[i] + segDur[i] * factor);
+      D.push(D[i] + segDist[i]);
+    }
+    return { T: T, D: D };
+  }
+
+  function km(lat1, lon1, lat2, lon2) {
+    var p = Math.PI / 180, a = Math.sin((lat2 - lat1) * p / 2), b = Math.sin((lon2 - lon1) * p / 2);
+    return 12742 * Math.asin(Math.sqrt(a * a + Math.cos(lat1 * p) * Math.cos(lat2 * p) * b * b));
+  }
+
+  // Towns ([name, state, lat, lon, big]) within maxKm of the route, each with the
+  // index of its nearest route vertex and its distance off the route.
+  function townsNearRoute(towns, coords, maxKm) {
+    var cell = 0.1, grid = {};
+    towns.forEach(function (t) {
+      var key = Math.floor(t[2] / cell) + ':' + Math.floor(t[3] / cell);
+      (grid[key] = grid[key] || []).push(t);
+    });
+    var best = new Map(), last = null;
+    var dLat = Math.ceil(maxKm / 11 / cell * 10) / 10;
+    for (var i = 0; i < coords.length; i++) {
+      var lon = coords[i][0], lat = coords[i][1];
+      if (last && km(lat, lon, last[1], last[0]) < 1 && i !== coords.length - 1) continue;
+      last = coords[i];
+      var dLon = dLat / Math.max(0.2, Math.cos(lat * Math.PI / 180));
+      var r0 = Math.floor((lat - dLat) / cell), r1 = Math.floor((lat + dLat) / cell);
+      var c0 = Math.floor((lon - dLon) / cell), c1 = Math.floor((lon + dLon) / cell);
+      for (var r = r0; r <= r1; r++) for (var c = c0; c <= c1; c++) {
+        var list = grid[r + ':' + c];
+        if (!list) continue;
+        for (var j = 0; j < list.length; j++) {
+          var t = list[j], d = km(lat, lon, t[2], t[3]);
+          if (d > maxKm) continue;
+          var prev = best.get(t);
+          if (!prev || d < prev.offKm) best.set(t, { name: t[0] + ', ' + t[1], lat: t[2], lon: t[3], big: !!t[4], idx: i, offKm: d });
+        }
       }
     }
-    return points;
+    return Array.from(best.values());
+  }
+
+  // Pick one town per night. Each day must stay within the hour limit and leave the
+  // rest of the trip doable in the remaining days; among those, prefer the town
+  // closest to an even split, then bigger towns (more likely to have lodging),
+  // then towns right on the route. A night with no listed town gets an even split
+  // point instead, marked fallback, for the caller to name.
+  function chooseStops(cands, T, days, limitSec) {
+    var total = T[T.length - 1], prevT = 0, stops = [];
+    for (var k = 1; k < days; k++) {
+      var left = days - k + 1, target = prevT + (total - prevT) / left, best = null, bestScore = Infinity;
+      for (var i = 0; i < cands.length; i++) {
+        var c = cands[i], t = T[c.idx];
+        if (t <= prevT + 0.25 * (total - prevT) / left) continue;
+        if (t - prevT > limitSec * 1.001) continue;
+        if (total - t > (days - k) * limitSec * 1.001) continue;
+        var score = Math.abs(t - target) / 60 - (c.big ? 30 : 0) + c.offKm * 3;
+        if (score < bestScore) { bestScore = score; best = c; }
+      }
+      if (!best) best = { fallback: true, idx: splitIndex(T, prevT, 1 / left), offKm: 0 };
+      stops.push(best);
+      prevT = T[best.idx];
+    }
+    return stops;
+  }
+
+  // Index along the route where an even split of the remaining time falls.
+  function splitIndex(T, fromT, fraction) {
+    var total = T[T.length - 1], target = fromT + (total - fromT) * fraction;
+    for (var i = 0; i < T.length; i++) if (T[i] >= target) return i;
+    return T.length - 1;
+  }
+
+  // Plausibility checks; each returns a sentence a traveller can act on.
+  function sanityWarnings(plan, hours) {
+    var w = [];
+    plan.days.forEach(function (d) {
+      var mph = (d.distance / 1609.344) / (d.duration / 3600);
+      if (d.duration > hours * 3600 * 1.05) w.push('Day ' + d.n + ' runs ' + fmtDuration(d.duration) + ', over your ' + hours + '-hour limit.');
+      if (d.duration > 1200 && (mph < 25 || mph > 80)) w.push('Day ' + d.n + ' averages ' + Math.round(mph) + ' mph, which looks wrong. Check the route before relying on it.');
+      if (d.to.offKm > 5) w.push(d.to.name + ' is about ' + Math.round(d.to.offKm / 1.609) + ' mi off the route; allow a few extra minutes to reach it.');
+      if (d.to.unnamed && d.n < plan.days.length) w.push('No town was found near night ' + d.n + ' (' + d.to.name + '). Check the map for the nearest place to stay.');
+    });
+    var sum = plan.days.reduce(function (a, d) { return a + d.distance; }, 0);
+    var direct = plan.routeDistance;
+    if (direct && Math.abs(sum - direct) / direct > 0.03) w.push('The daily drives add up to ' + fmtMiles(sum) + ' mi but the route is ' + fmtMiles(direct) + ' mi.');
+    return w;
   }
 
   function addDays(isoDate, days) {
@@ -72,7 +153,14 @@
 
   function osrmUrl(points, full) {
     var path = points.map(function (p) { return p.lon.toFixed(5) + ',' + p.lat.toFixed(5); }).join(';');
-    return OSRM + path + (full ? '?overview=full&geometries=geojson&annotations=duration' : '?overview=false');
+    return OSRM + path + (full ? '?overview=full&geometries=geojson&annotations=duration,distance' : '?overview=false');
+  }
+
+  function googleUrl(points) {
+    var f = function (p) { return p.lat.toFixed(5) + ',' + p.lon.toFixed(5); };
+    var u = 'https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=' + f(points[0]) + '&destination=' + f(points[points.length - 1]);
+    if (points.length > 2) u += '&waypoints=' + encodeURIComponent(points.slice(1, -1).map(f).join('|'));
+    return u;
   }
 
   function meteoUrl(p, date) {
@@ -136,6 +224,13 @@
 
   // ---------- plan ----------
 
+  var townsCache = null;
+  async function loadTowns(opts) {
+    if (opts.towns) return opts.towns;
+    if (!townsCache) townsCache = fetch(opts.townsUrl || 'towns-us.json').then(function (r) { return r.json(); }).catch(function () { return []; });
+    return townsCache;
+  }
+
   async function buildPlan(opts, progress) {
     progress = progress || function () {};
     var today = new Date().toISOString().slice(0, 10);
@@ -145,40 +240,52 @@
     var end = await geocode(opts.to);
     progress('Getting the route…');
     var whole = await route([start, end], true);
-    var r0 = whole.routes[0];
-    var days = numDays(r0.duration, opts.hours);
-    var stops = [];
+    var r0 = whole.routes[0], ann = r0.legs[0].annotation, coords = r0.geometry.coordinates;
+    var cum = cumulative(ann.duration, ann.distance, SPEED_FACTOR), T = cum.T, D = cum.D;
+    var limit = opts.hours * 3600, days = numDays(T[T.length - 1], opts.hours), picks = [];
     if (days > 1) {
-      var segs = r0.legs[0].annotation.duration;
-      var pts = splitPoints(r0.geometry.coordinates, segs, days);
-      for (var i = 0; i < pts.length; i++) {
-        progress('Finding a town for night ' + (i + 1) + '…');
-        stops.push(await nearestTown(pts[i]));
+      progress('Finding towns along the route…');
+      var cands = townsNearRoute(await loadTowns(opts), coords, MAX_TOWN_KM);
+      var misses = function (p) { return p.filter(function (s) { return s.fallback; }).length; };
+      picks = chooseStops(cands, T, days, limit);
+      if (misses(picks)) {
+        var more = chooseStops(cands, T, days + 1, limit);
+        if (misses(more) < misses(picks)) picks = more;
+      }
+      for (var k = 0; k < picks.length; k++) {
+        if (!picks[k].fallback) continue;
+        var c = coords[picks[k].idx];
+        progress('Naming the stop for night ' + (k + 1) + '…');
+        var near = await nearestTown({ lat: c[1], lon: c[0] });
+        picks[k] = { name: near.name, lat: c[1], lon: c[0], idx: picks[k].idx, offKm: 0, unnamed: true };
       }
     }
-    var all = [start].concat(stops, [end]);
-    progress('Measuring each day…');
-    var dayRoute = days > 1 ? await route(all, true) : whole;
-    var legs = dayRoute.routes[0].legs;
-    var out = { start: start, end: end, total: whole, today: today, days: [], geometry: dayRoute.routes[0].geometry, stops: all };
-    for (var d = 0; d < days; d++) {
-      var date = addDays(opts.date, d);
-      var from = all[d], to = all[d + 1];
+    var startStop = { name: start.name, lat: start.lat, lon: start.lon, idx: 0, offKm: 0 };
+    var endStop = { name: end.name, lat: end.lat, lon: end.lon, idx: T.length - 1, offKm: 0 };
+    var all = [startStop].concat(picks, [endStop]);
+    var out = { start: start, end: end, total: whole, today: today, days: [], geometry: r0.geometry, stops: all,
+                routeDistance: r0.distance, routeDuration: T[T.length - 1], speedFactor: SPEED_FACTOR,
+                google: googleUrl(all) };
+    for (var d = 0; d < all.length - 1; d++) {
+      var date = addDays(opts.date, d), from = all[d], to = all[d + 1];
       progress('Weather for ' + to.name + '…');
       out.days.push({
         n: d + 1, date: date, from: from, to: to,
-        distance: legs[d].distance, duration: legs[d].duration,
+        distance: D[to.idx] - D[from.idx], duration: T[to.idx] - T[from.idx],
         query: osrmUrl([from, to], false),
         wx: await weather(to, date, today)
       });
     }
+    out.warnings = sanityWarnings(out, opts.hours);
     return out;
   }
 
   var api = {
-    numDays: numDays, splitPoints: splitPoints, addDays: addDays, daysBetween: daysBetween,
+    numDays: numDays, addDays: addDays, daysBetween: daysBetween,
     fmtMiles: fmtMiles, fmtDuration: fmtDuration, fmtDate: fmtDate, placeName: placeName,
-    esc: esc, osrmUrl: osrmUrl, meteoUrl: meteoUrl, buildPlan: buildPlan
+    esc: esc, osrmUrl: osrmUrl, meteoUrl: meteoUrl, googleUrl: googleUrl, buildPlan: buildPlan,
+    cumulative: cumulative, townsNearRoute: townsNearRoute, chooseStops: chooseStops,
+    splitIndex: splitIndex, sanityWarnings: sanityWarnings, SPEED_FACTOR: SPEED_FACTOR
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Roadward = api;
