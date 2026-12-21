@@ -22,7 +22,7 @@
   .sub { color:var(--muted); margin-top:0; }
   form { display:grid; grid-template-columns:1fr 1fr; gap:12px; background:#f7f7f5; border:1px solid var(--line); padding:16px; }
   label { display:flex; flex-direction:column; font-size:.9em; font-weight:600; gap:4px; }
-  input { font:inherit; font-weight:normal; padding:9px 10px; border:1px solid #bbb; border-radius:4px; }
+  input, select { font:inherit; font-weight:normal; padding:9px 10px; border:1px solid #bbb; border-radius:4px; }
   button { grid-column:1 / -1; font:inherit; font-weight:600; padding:11px; background:var(--accent); color:#fff; border:0; border-radius:4px; cursor:pointer; }
   button:disabled { opacity:.6; cursor:wait; }
   #status { color:var(--muted); min-height:1.5em; margin:10px 0; }
@@ -57,6 +57,7 @@
   <label>Destination <input name="to" required placeholder="Salt Lake City, UT" autocomplete="off"></label>
   <label>First day <input name="date" type="date" required></label>
   <label>Max hours of driving per day <input name="hours" type="number" min="1" max="14" step="0.5" value="7" required></label>
+  <label>Your pace <select name="pace"><option value="limit">At the speed limit</option><option value="over10">About 10% over the limit</option></select></label>
   <button id="go" type="submit">Plan my trip</button>
 </form>
 
@@ -65,7 +66,7 @@
 <div id="out"></div>
 
 <footer>
-<p>Routes and distances from <a href="https://project-osrm.org/">OSRM</a>. Its public server assumes you drive at 80% of the speed limit, so its times run 10–20% longer than real driving; we show 87% of its time, which matched typical drive times on 9 test routes to within about 10% and errs on the long side. Overnight towns come from <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0) and <a href="https://www.naturalearthdata.com/">Natural Earth</a>, places from <a href="https://nominatim.org/">Nominatim</a> and OpenStreetMap, weather from <a href="https://open-meteo.com/">Open-Meteo</a>, map © OpenStreetMap contributors. Each number below links to the query that produced it.</p>
+<p>Routes and distances from <a href="https://project-osrm.org/">OSRM</a>. Its public server assumes you drive at 80% of the speed limit, so its times run 10–20% longer than real driving; we show 87% of its time, which matched typical drive times on 9 test routes to within about 10%. Choose "About 10% over the limit" to plan at that pace instead. Overnight towns come from <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0) and <a href="https://www.naturalearthdata.com/">Natural Earth</a>, places from <a href="https://nominatim.org/">Nominatim</a> and OpenStreetMap, weather from <a href="https://open-meteo.com/">Open-Meteo</a>, map © OpenStreetMap contributors. Each number below links to the query that produced it.</p>
 <p class="noprint">These are free public services, so planning takes about 10 seconds and may fail at busy times. Drive times assume no stops and good roads; add time for fuel, food and weather.</p>
 <p>Want a plan for your own route? <a href="https://github.com/jammicha/roadward/issues/new?template=route-request.md">Request a route</a>.</p>
 </footer>
@@ -156,13 +157,13 @@
 
   function readForm() {
     var d = new FormData(f);
-    return { from: d.get('from').trim(), to: d.get('to').trim(), date: d.get('date'), hours: parseFloat(d.get('hours')) };
+    return { from: d.get('from').trim(), to: d.get('to').trim(), date: d.get('date'), hours: parseFloat(d.get('hours')), pace: d.get('pace') || 'limit' };
   }
 
   f.addEventListener('submit', function (ev) {
     ev.preventDefault();
     var o = readForm();
-    history.replaceState(null, '', '?' + new URLSearchParams({ from: o.from, to: o.to, date: o.date, hours: o.hours }));
+    history.replaceState(null, '', '?' + new URLSearchParams({ from: o.from, to: o.to, date: o.date, hours: o.hours, pace: o.pace }));
     run(o);
   });
 
@@ -171,6 +172,7 @@
   if (q.get('from')) f.elements.from.value = q.get('from');
   if (q.get('to')) f.elements.to.value = q.get('to');
   if (q.get('hours')) f.elements.hours.value = q.get('hours');
+  if (q.get('pace') === 'over10') f.elements.pace.value = 'over10';
   if (q.get('from') && q.get('to')) run(readForm());
 })();
 </script>

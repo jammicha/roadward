@@ -14,6 +14,8 @@
   // Checked Dec 21, 2026 on 9 US routes against typical published drive times: real
   // driving took 0.80-0.93 of OSRM's time (median about 0.83). 0.87 errs on the long side, so a day rarely runs over your limit.
   var SPEED_FACTOR = 0.87;
+  // Driving pace relative to the speed limit, as chosen on the form.
+  var PACE = { limit: 1, over10: 1.1 };
   var MAX_TOWN_KM = 8;      // a night's town must be within ~5 miles of the route
 
   function numDays(totalSeconds, hoursPerDay) {
@@ -180,6 +182,7 @@
     if (wait > 0) await sleep(wait);
     lastNominatim = Date.now();
     var r = await fetch(NOMINATIM + path, { headers: { 'Accept-Language': 'en' } });
+    if (r.status === 429 || r.status === 629) throw new Error('The free place-lookup service is busy. Please try again in a minute.');
     if (!r.ok) throw new Error('Nominatim answered HTTP ' + r.status);
     return r.json();
   }
@@ -212,9 +215,12 @@
     if (ahead < 0 || ahead >= FORECAST_DAYS) return { unavailable: true, ahead: ahead };
     var url = meteoUrl(p, date);
     try {
-      var r = await fetch(url);
-      var j = await r.json();
-      if (!j.daily) return { error: true, url: url };
+      var j = null;
+      for (var attempt = 0; attempt < 2 && !(j && j.daily); attempt++) {
+        if (attempt) await sleep(1500);  // one retry: the free API sometimes drops a request
+        try { j = await (await fetch(url)).json(); } catch (e) { j = null; }
+      }
+      if (!j || !j.daily) return { error: true, url: url };
       return {
         high: j.daily.temperature_2m_max[0], low: j.daily.temperature_2m_min[0],
         rain: j.daily.precipitation_probability_max[0], snow: j.daily.snowfall_sum[0], url: url
@@ -241,7 +247,8 @@
     progress('Getting the route…');
     var whole = await route([start, end], true);
     var r0 = whole.routes[0], ann = r0.legs[0].annotation, coords = r0.geometry.coordinates;
-    var cum = cumulative(ann.duration, ann.distance, SPEED_FACTOR), T = cum.T, D = cum.D;
+    var factor = SPEED_FACTOR / (PACE[opts.pace] || 1);
+    var cum = cumulative(ann.duration, ann.distance, factor), T = cum.T, D = cum.D;
     var limit = opts.hours * 3600, days = numDays(T[T.length - 1], opts.hours), picks = [];
     if (days > 1) {
       progress('Finding towns along the route…');
@@ -264,7 +271,7 @@
     var endStop = { name: end.name, lat: end.lat, lon: end.lon, idx: T.length - 1, offKm: 0 };
     var all = [startStop].concat(picks, [endStop]);
     var out = { start: start, end: end, total: whole, today: today, days: [], geometry: r0.geometry, stops: all,
-                routeDistance: r0.distance, routeDuration: T[T.length - 1], speedFactor: SPEED_FACTOR,
+                routeDistance: r0.distance, routeDuration: T[T.length - 1], speedFactor: factor,
                 google: googleUrl(all) };
     for (var d = 0; d < all.length - 1; d++) {
       var date = addDays(opts.date, d), from = all[d], to = all[d + 1];
@@ -285,7 +292,7 @@
     fmtMiles: fmtMiles, fmtDuration: fmtDuration, fmtDate: fmtDate, placeName: placeName,
     esc: esc, osrmUrl: osrmUrl, meteoUrl: meteoUrl, googleUrl: googleUrl, buildPlan: buildPlan,
     cumulative: cumulative, townsNearRoute: townsNearRoute, chooseStops: chooseStops,
-    splitIndex: splitIndex, sanityWarnings: sanityWarnings, SPEED_FACTOR: SPEED_FACTOR
+    splitIndex: splitIndex, sanityWarnings: sanityWarnings, SPEED_FACTOR: SPEED_FACTOR, PACE: PACE
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Roadward = api;
