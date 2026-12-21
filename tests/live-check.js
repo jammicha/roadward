@@ -14,6 +14,8 @@ const CASES = [
   { from: 'Atlanta, GA', to: 'Orlando, FL', hours: 4, refHours: 6.4, days: 2 },
   { from: 'Austin, TX', to: 'Marfa, TX', hours: 4, refHours: 6.6, days: 2 },
   { from: 'Denver, CO', to: 'Estes Park, CO', hours: 7, refHours: 1.5, days: 1 },
+  // 10% over the limit: 16.5 / 1.1 = 15 h, which fits 2 days at 7.5 h.
+  { from: 'Kansas City, MO', to: 'Salt Lake City, UT', hours: 7.5, pace: 'over10', refHours: 15, days: 2 },
 ];
 
 (async () => {
@@ -22,7 +24,7 @@ const CASES = [
   for (const c of CASES) {
     const label = `${c.from} -> ${c.to} @ ${c.hours} h/day`;
     try {
-      const p = await R.buildPlan({ from: c.from, to: c.to, date, hours: c.hours, towns: TOWNS });
+      const p = await R.buildPlan({ from: c.from, to: c.to, date, hours: c.hours, pace: c.pace, towns: TOWNS });
       const secs = p.days.reduce((a, d) => a + d.duration, 0), miles = p.days.reduce((a, d) => a + d.distance, 0) / 1609.344;
       const ratio = secs / 3600 / c.refHours;
       console.log(`${label}: ${p.days.length} days, ${Math.round(miles)} mi, ${(secs / 3600).toFixed(1)} h (ref ${c.refHours} h, x${ratio.toFixed(2)}) via ${p.stops.slice(1, -1).map(s => s.name).join(' / ') || 'no overnight'}`);
@@ -32,7 +34,7 @@ const CASES = [
       p.days.forEach(d => {
         const mph = (d.distance / 1609.344) / (d.duration / 3600);
         assert.ok(d.duration <= c.hours * 3600 * 1.01, `day ${d.n} is over the hour limit`);
-        if (d.duration > 3600) assert.ok(mph > 40 && mph < 75, `day ${d.n} averages ${mph.toFixed(0)} mph`);
+        if (d.duration > 3600) assert.ok(mph > 40 && mph < (c.pace === 'over10' ? 85 : 75), `day ${d.n} averages ${mph.toFixed(0)} mph`);
       });
       p.stops.slice(1, -1).forEach(s => {
         assert.ok(!s.unnamed && !/^near |point on the route/.test(s.name), `night stop "${s.name}" is not a town`);
