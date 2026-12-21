@@ -37,6 +37,8 @@
   .src { font-size:.8em; color:var(--muted); }
   .src a { color:var(--muted); }
   .note { font-size:.9em; color:var(--muted); }
+  .warn { border-left:4px solid #b8860b; background:#fff8e6; padding:6px 12px; margin:12px 0; font-size:.92em; }
+  .warn ul { margin:.3em 0; padding-left:1.2em; }
   nav { font-size:.9em; border-bottom:1px solid var(--line); padding-bottom:8px; margin-bottom:16px; }
   footer { margin-top:3em; border-top:2px solid var(--ink); padding-top:1em; font-size:.85em; color:var(--muted); }
   @media (max-width:600px) { form { grid-template-columns:1fr; } body { font-size:17px; padding:16px 12px 40px; } }
@@ -63,7 +65,7 @@
 <div id="out"></div>
 
 <footer>
-<p>Drive times and distances from <a href="https://project-osrm.org/">OSRM</a>, places from <a href="https://nominatim.org/">Nominatim</a> and OpenStreetMap, weather from <a href="https://open-meteo.com/">Open-Meteo</a>, map © OpenStreetMap contributors. Each number below links to the query that produced it.</p>
+<p>Routes and distances from <a href="https://project-osrm.org/">OSRM</a>. Its public server assumes you drive at 80% of the speed limit, so its times run 10–20% longer than real driving; we show 87% of its time, which matched typical drive times on 9 test routes to within about 10% and errs on the long side. Overnight towns come from <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0) and <a href="https://www.naturalearthdata.com/">Natural Earth</a>, places from <a href="https://nominatim.org/">Nominatim</a> and OpenStreetMap, weather from <a href="https://open-meteo.com/">Open-Meteo</a>, map © OpenStreetMap contributors. Each number below links to the query that produced it.</p>
 <p class="noprint">These are free public services, so planning takes about 10 seconds and may fail at busy times. Drive times assume no stops and good roads; add time for fuel, food and weather.</p>
 <p>Want a plan for your own route? <a href="https://github.com/jammicha/roadward/issues/new?template=route-request.md">Request a route</a>.</p>
 </footer>
@@ -91,7 +93,12 @@
     var total = p.days.reduce(function (a, d) { a.m += d.distance; a.s += d.duration; return a; }, { m: 0, s: 0 });
     h += '<h2>' + e(p.start.name) + ' → ' + e(p.end.name) + '</h2>';
     h += '<p>' + p.days.length + (p.days.length === 1 ? ' day' : ' days') + ', ' + R.fmtMiles(total.m) + ' miles, about ' +
-         R.fmtDuration(total.s) + ' of driving, with at most ' + e(opts.hours) + ' hours a day.</p>';
+         R.fmtDuration(total.s) + ' of driving, with at most ' + e(opts.hours) + ' hours a day. ' +
+         '<a href="' + e(p.google) + '">Compare this route in Google Maps</a>.</p>';
+    if (p.warnings && p.warnings.length) {
+      h += '<div class="warn"><strong>Check before you rely on this:</strong><ul>' +
+           p.warnings.map(function (x) { return '<li>' + e(x) + '</li>'; }).join('') + '</ul></div>';
+    }
     h += '<table><tr><th>Day</th><th>Drive</th><th>Miles</th><th>Time</th><th>Night</th><th>Low</th></tr>';
     p.days.forEach(function (d, i) {
       var last = i === p.days.length - 1;
@@ -105,7 +112,8 @@
       var checkout = R.addDays(d.date, 1);
       h += '<div class="day"><h3>Day ' + d.n + ' — ' + R.fmtDate(d.date) + ': ' + e(d.from.name) + ' → ' + e(d.to.name) + '</h3>';
       h += '<p><strong>' + R.fmtMiles(d.distance) + ' mi, about ' + R.fmtDuration(d.duration) + '</strong> of driving. ' +
-           '<span class="src">(<a href="' + e(d.query) + '">OSRM query</a>)</span></p>';
+           '<span class="src">(<a href="' + e(d.query) + '">OSRM route data</a>)</span>' +
+           (d.to.offKm > 1.6 && !last ? ' ' + e(d.to.name) + ' is about ' + Math.round(d.to.offKm / 1.609) + ' mi off the route.' : '') + '</p>';
       h += '<p>Weather in ' + e(d.to.name) + ': ' + e(wxText(d.wx)) + (d.wx.url ? ' <span class="src">(<a href="' + e(d.wx.url) + '">Open-Meteo query</a>)</span>' : '') + '</p>';
       if (d.to.unnamed) h += '<p class="note">No town was found near this night\'s stop. Look at the map for the nearest place with lodging, or try more hours per day.</p>';
       if (!last) {
@@ -159,10 +167,10 @@
   });
 
   var q = new URLSearchParams(location.search);
-  f.date.value = q.get('date') || R.addDays(new Date().toISOString().slice(0, 10), 7);
-  if (q.get('from')) f.from.value = q.get('from');
-  if (q.get('to')) f.to.value = q.get('to');
-  if (q.get('hours')) f.hours.value = q.get('hours');
+  f.elements.date.value = q.get('date') || R.addDays(new Date().toISOString().slice(0, 10), 7);
+  if (q.get('from')) f.elements.from.value = q.get('from');
+  if (q.get('to')) f.elements.to.value = q.get('to');
+  if (q.get('hours')) f.elements.hours.value = q.get('hours');
   if (q.get('from') && q.get('to')) run(readForm());
 })();
 </script>

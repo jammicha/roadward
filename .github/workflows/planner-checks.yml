@@ -1,0 +1,25 @@
+name: Planner checks
+
+on:
+  pull_request:
+    paths: ['planner.js', 'plan.html', 'towns-us.json', 'tests/**', '.github/workflows/planner-checks.yml']
+  push:
+    branches: [main]
+    paths: ['planner.js', 'plan.html', 'towns-us.json', 'tests/**', '.github/workflows/planner-checks.yml']
+  schedule:
+    - cron: '0 14 * * 1'   # Mondays: catch changes in the public routing data
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit tests
+        run: node tests/planner.test.js
+      - name: Live route check (OSRM, Nominatim, Open-Meteo)
+        run: node tests/live-check.js
