@@ -73,6 +73,8 @@
     if (!rows) {
       rows = [];
       for (var i = 0; i < L.phrases.length; i++) {
+        // Enough good listings already: spare the free service a second search.
+        if (i && cleanLodging(rows, kind, stop, coords).filter(function (x) { return x.site; }).length >= 8) break;
         rows = rows.concat(await R.nominatim('search?format=jsonv2&extratags=1&addressdetails=1&bounded=1&limit=40&q=' +
           encodeURIComponent(L.phrases[i]) + '&viewbox=' + viewbox(stop, L.km)));
       }
@@ -94,12 +96,12 @@
     quirky: ['Roadside oddity', 'Giant statue', 'Ghost town', 'Attraction', 'Crater'],
     nature: ['National park', 'National monument', 'State park', 'Waterfall', 'Natural arch', 'Cave', 'Canyon', 'Hot spring', 'Dunes', 'Rock formation', 'Mountain pass', 'Garden', 'Lookout', 'Crater'],
     history: ['Historic site', 'Memorial', 'Battlefield', 'Fort', 'Monument', 'Lighthouse', 'Covered bridge', 'Ghost town', 'Heritage railway', 'Train museum', 'National monument'],
-    family: ['Zoo', 'Aquarium', 'Amusement park', 'Water park', 'Science museum', 'Planetarium', 'Train museum', 'Aviation museum', 'Car museum', 'Heritage railway', 'Roadside oddity']
+    family: ['Museum ship', 'Zoo', 'Aquarium', 'Amusement park', 'Water park', 'Science museum', 'Planetarium', 'Train museum', 'Aviation museum', 'Car museum', 'Heritage railway', 'Roadside oddity']
   };
   var MAX_SIGHT_KM = 13;   // about 8 miles off the route
 
   function sightFrom(row, idx, offKm) {
-    return { title: row[0], kind: row[1], lat: row[2], lon: row[3], views: row[4], blurb: row[5],
+    return { title: row[0], name: row[0].replace(/ \([^()\d]*\)$/, ''), kind: row[1], lat: row[2], lon: row[3], views: row[4], blurb: row[5],
              thumb: row[6] ? IMG + row[6] : null, url: 'https://en.wikipedia.org/wiki/' + encodeURIComponent(row[0].replace(/ /g, '_')), idx: idx, offKm: offKm };
   }
 

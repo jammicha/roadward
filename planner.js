@@ -62,7 +62,7 @@
           var t = list[j], d = km(lat, lon, t[2], t[3]);
           if (d > maxKm) continue;
           var prev = best.get(t);
-          if (!prev || d < prev.offKm) best.set(t, { name: t[0] + ', ' + t[1], lat: t[2], lon: t[3], big: !!t[4], idx: i, offKm: d });
+          if (!prev || d < prev.offKm) best.set(t, { name: t[0] + ', ' + t[1], lat: t[2], lon: t[3], big: !!t[4], beds: t[5], idx: i, offKm: d });
         }
       }
     }
@@ -85,7 +85,7 @@
         if (t <= prevT + 0.25 * (total - prevT) / left) continue;
         if (t - prevT > limitSec * 1.001) continue;
         if (total - t > (days - k) * limitSec * 1.001) continue;
-        var score = Math.abs(t - target) / 60 - (c.big ? 30 : 0) + c.offKm * 3;
+        var score = Math.abs(t - target) / 60 - (c.big ? 30 : 0) + c.offKm * 3 + bedsPenalty(c.beds);
         fits.push({ c: c, score: score });
         if (score < bestScore) { bestScore = score; best = c; }
       }
@@ -98,10 +98,17 @@
     return stops;
   }
 
+  // Minutes of detour from the ideal split that a town with few places to stay is worth.
+  // beds is a count from OpenStreetMap, capped at 9 (tools/add-lodging.py); unknown counts are neutral.
+  function bedsPenalty(beds) {
+    if (beds == null) return 0;
+    return beds === 0 ? 240 : beds < 3 ? 60 : beds < 5 ? 15 : 0;
+  }
+
   // Up to 8 other towns for a night, in driving order, at least 10 minutes apart.
   function alternatives(fits, best, T, prevT) {
     var out = [];
-    fits.slice().sort(function (a, b) { return (b.c.big - a.c.big) || (a.score - b.score); }).forEach(function (f) {
+    fits.filter(function (f) { return f.c.beds !== 0; }).sort(function (a, b) { return (b.c.big - a.c.big) || (a.score - b.score); }).forEach(function (f) {
       if (out.length >= 8 || Math.abs(T[f.c.idx] - T[best.idx]) < 600) return;
       if (out.some(function (o) { return Math.abs(T[o.idx] - T[f.c.idx]) < 600; })) return;
       out.push(f.c);
@@ -199,7 +206,13 @@
     var wait = lastNominatim + 1100 - Date.now();
     if (wait > 0) await sleep(wait);
     lastNominatim = Date.now();
-    var r = await fetch(NOMINATIM + path, { headers: { 'Accept-Language': 'en' } });
+    var r = null;
+    for (var attempt = 0; attempt < 3; attempt++) {
+      if (attempt) await sleep(2500 * attempt);
+      r = await fetch(NOMINATIM + path, { headers: { 'Accept-Language': 'en' } });
+      lastNominatim = Date.now();
+      if (r.status !== 429 && r.status < 500) break;
+    }
     if (r.status === 429 || r.status === 629) throw new Error('The free place-lookup service is busy. Please try again in a minute.');
     if (!r.ok) throw new Error('Nominatim answered HTTP ' + r.status);
     return r.json();
@@ -210,6 +223,25 @@
   function remember(key, make) {
     if (!memo[key]) memo[key] = make().catch(function (e) { delete memo[key]; throw e; });
     return memo[key];
+  }
+
+  var STATES = { alabama: 'AL', alaska: 'AK', arizona: 'AZ', arkansas: 'AR', california: 'CA', colorado: 'CO', connecticut: 'CT', delaware: 'DE',
+    'district of columbia': 'DC', florida: 'FL', georgia: 'GA', hawaii: 'HI', idaho: 'ID', illinois: 'IL', indiana: 'IN', iowa: 'IA', kansas: 'KS', kentucky: 'KY',
+    louisiana: 'LA', maine: 'ME', maryland: 'MD', massachusetts: 'MA', michigan: 'MI', minnesota: 'MN', mississippi: 'MS', missouri: 'MO', montana: 'MT',
+    nebraska: 'NE', nevada: 'NV', 'new hampshire': 'NH', 'new jersey': 'NJ', 'new mexico': 'NM', 'new york': 'NY', 'north carolina': 'NC', 'north dakota': 'ND',
+    ohio: 'OH', oklahoma: 'OK', oregon: 'OR', pennsylvania: 'PA', 'rhode island': 'RI', 'south carolina': 'SC', 'south dakota': 'SD', tennessee: 'TN', texas: 'TX',
+    utah: 'UT', vermont: 'VT', virginia: 'VA', washington: 'WA', 'west virginia': 'WV', wisconsin: 'WI', wyoming: 'WY', alberta: 'AB', 'british columbia': 'BC',
+    manitoba: 'MB', 'new brunswick': 'NB', 'nova scotia': 'NS', ontario: 'ON', quebec: 'QC', saskatchewan: 'SK' };
+
+  // "Moab, UT" or "Moab, Utah" from the town list, without asking the lookup service.
+  // Null unless exactly one town (or one well-known town) fits, so odd input still gets a real lookup.
+  function findTown(towns, query) {
+    var m = /^\s*([^,]+?)\s*,\s*([^,]+?)\s*(?:,\s*(?:USA?|Canada)\s*)?$/i.exec(query);
+    if (!m) return null;
+    var name = m[1].toLowerCase().replace(/^saint /, 'st. '), st = STATES[m[2].toLowerCase()] || m[2].toUpperCase();
+    var hits = towns.filter(function (t) { return t[1] === st && t[0].toLowerCase().replace(/^saint /, 'st. ') === name; });
+    if (hits.length > 1) hits = hits.filter(function (t) { return t[4]; });
+    return hits.length === 1 ? { lat: hits[0][2], lon: hits[0][3], name: hits[0][0] + ', ' + hits[0][1], query: query } : null;
   }
 
   function geocode(query) { return remember('geo:' + query.toLowerCase(), function () { return geocodeNow(query); }); }
@@ -251,7 +283,7 @@
         if (attempt) await sleep(1000 * attempt);  // retry: the free API sometimes drops a request
         try { j = await (await fetch(url)).json(); } catch (e) { j = null; }
       }
-      if (!j || !j.daily) return { error: true, url: url };
+      if (!j || !j.daily) return { error: true, url: url, tz: await timezone(p) };
       return {
         high: j.daily.temperature_2m_max[0], low: j.daily.temperature_2m_min[0],
         rain: j.daily.precipitation_probability_max[0], snow: j.daily.snowfall_sum[0], tz: j.timezone, url: url
@@ -278,9 +310,10 @@
     progress = progress || function () {};
     var today = new Date().toISOString().slice(0, 10);
     progress('Finding ' + opts.from + '…');
-    var start = await geocode(opts.from);
+    var known = await loadTowns(opts);
+    var start = findTown(known, opts.from) || await geocode(opts.from);
     progress('Finding ' + opts.to + '…');
-    var end = await geocode(opts.to);
+    var end = findTown(known, opts.to) || await geocode(opts.to);
     progress('Getting the route…');
     var whole = await route([start, end], true);
     var r0 = whole.routes[0], ann = r0.legs[0].annotation, coords = r0.geometry.coordinates;
@@ -289,7 +322,7 @@
     var limit = opts.hours * 3600, days = numDays(T[T.length - 1], opts.hours), picks = [];
     if (days > 1) {
       progress('Finding towns along the route…');
-      var cands = townsNearRoute(await loadTowns(opts), coords, MAX_TOWN_KM);
+      var cands = townsNearRoute(known, coords, MAX_TOWN_KM);
       var misses = function (p) { return p.filter(function (s) { return s.fallback; }).length; };
       picks = chooseStops(cands, T, days, limit, opts.stay);
       if (misses(picks)) {
@@ -309,7 +342,7 @@
     var all = [startStop].concat(picks, [endStop]);
     var out = { start: start, end: end, total: whole, today: today, days: [], geometry: r0.geometry, stops: all,
                 routeDistance: r0.distance, routeDuration: T[T.length - 1], speedFactor: factor,
-                google: googleUrl(all), coords: coords, T: T, D: D, towns: townsNearRoute(await loadTowns(opts), coords, 3) };
+                google: googleUrl(all), coords: coords, T: T, D: D, towns: townsNearRoute(known, coords, 1.5) };
     progress('Checking the weather for each stop…');
     var startTz = timezone(start);
     for (var d = 0; d < all.length - 1; d++) {
@@ -330,7 +363,7 @@
     numDays: numDays, addDays: addDays, daysBetween: daysBetween,
     fmtMiles: fmtMiles, fmtDuration: fmtDuration, fmtDate: fmtDate, placeName: placeName,
     esc: esc, osrmUrl: osrmUrl, meteoUrl: meteoUrl, googleUrl: googleUrl, buildPlan: buildPlan,
-    cumulative: cumulative, townsNearRoute: townsNearRoute, chooseStops: chooseStops, km: km, nominatim: nominatim, route: route,
+    cumulative: cumulative, townsNearRoute: townsNearRoute, chooseStops: chooseStops, km: km, findTown: findTown, loadTowns: loadTowns, nominatim: nominatim, route: route,
     splitIndex: splitIndex, sanityWarnings: sanityWarnings, SPEED_FACTOR: SPEED_FACTOR, PACE: PACE
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

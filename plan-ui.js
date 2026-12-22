@@ -124,7 +124,7 @@
       var on = trip.chosen.has(s.title), into = p.T[s.idx] - p.T[d.from.idx];
       return '<div class="sight' + (on ? ' on' : '') + '">' +
         (s.thumb ? '<img src="' + e(s.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '') +
-        '<div class="body"><a class="t" href="' + e(s.url) + '" target="_blank" rel="noopener">' + e(s.title) + '</a>' +
+        '<div class="body"><a class="t" href="' + e(s.url) + '" target="_blank" rel="noopener">' + e(s.name) + '</a>' +
         '<p class="where">' + e(s.kind) + ', ' + (into < 600 ? 'at the start' : d.duration - into < 900 ? 'near ' + e(d.to.name.split(',')[0]) : shortTime(into) + ' in') + ', ' + (s.offKm < 1.6 ? 'by the road' : miles(s.offKm) + ' mi off the route') + '</p>' +
         '<p class="blurb">' + e(s.blurb) + '</p>' +
         '<button type="button" class="noprint" data-see="' + e(s.title) + '" aria-pressed="' + on + '">' + (on ? 'Added' : 'Add to trip') + '</button></div></div>';
@@ -195,7 +195,7 @@
 
   function deal() {
     var titles = [];
-    Object.keys(trip.listed).forEach(function (n) { trip.listed[n].forEach(function (s) { if (s.title.length < 38) titles.push(s.title); }); });
+    Object.keys(trip.listed).forEach(function (n) { trip.listed[n].forEach(function (s) { if (s.name.length < 38) titles.push(s.name); }); });
     $('bingo').innerHTML = X.bingo(titles, X.statesCrossed(trip.plan)).map(function (c) {
       return '<button type="button" aria-pressed="' + (c === 'FREE') + '">' + e(c) + '</button>'; }).join('');
   }
@@ -225,7 +225,7 @@
     Object.keys(trip.listed).forEach(function (n) {
       trip.listed[n].forEach(function (s) {
         var on = trip.chosen.has(s.title);
-        L.marker([s.lat, s.lon], { icon: pin('see', '', on ? 22 : 14) }).bindPopup('<a href="' + e(s.url) + '" target="_blank" rel="noopener">' + e(s.title) + '</a><br>' + e(s.kind)).addTo(layer);
+        L.marker([s.lat, s.lon], { icon: pin('see', '', on ? 22 : 14) }).bindPopup('<a href="' + e(s.url) + '" target="_blank" rel="noopener">' + e(s.name) + '</a><br>' + e(s.kind)).addTo(layer);
       });
     });
   }

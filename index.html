@@ -20,11 +20,12 @@
 <main class="wrap">
 <form class="planner" action="plan.html" method="get">
   <div class="row">
-    <label class="wide">Start <input name="from" required placeholder="Kansas City, MO" autocomplete="off"></label>
-    <label class="wide">Destination <input name="to" required placeholder="Salt Lake City, UT" autocomplete="off"></label>
+    <label class="wide">Start <input name="from" list="towns" required placeholder="Kansas City, MO" autocomplete="off"></label>
+    <label class="wide">Destination <input name="to" list="towns" required placeholder="Salt Lake City, UT" autocomplete="off"></label>
   </div>
   <div class="go"><button class="primary" type="submit">Plan my trip</button><button name="surprise" value="1" type="submit" formnovalidate>Surprise me</button></div>
 </form>
+<datalist id="towns"></datalist>
 
 <section><h2>Pick a road and go</h2>
 <p>Open one of these to see a full plan, then change the dates, the towns or the hours to suit you.</p>
@@ -55,6 +56,8 @@
 <p>Want a route researched by hand? <a href="https://github.com/jammicha/roadward/issues/new?template=route-request.md">Request a route</a>.</p>
 <p>Data: <a href="https://project-osrm.org/">OSRM</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://en.wikipedia.org/">Wikipedia</a>, <a href="https://open-meteo.com/">Open-Meteo</a>, <a href="https://www.geonames.org/">GeoNames</a>.</p>
 </div></footer>
+<script src="planner.js"></script>
+<script src="towns-input.js"></script>
 <script data-goatcounter="https://roadward.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

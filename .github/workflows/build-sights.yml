@@ -2,9 +2,6 @@ name: Build sights data
 
 on:
   workflow_dispatch:
-  push:
-    branches: [trip-fun]
-    paths: ['tools/build-sights.py']
 
 permissions:
   contents: write

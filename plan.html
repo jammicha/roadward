@@ -23,8 +23,8 @@
 <main class="wrap">
 <form id="f" class="planner">
   <div class="row">
-    <label class="wide">Start <input name="from" required placeholder="Kansas City, MO" autocomplete="off"></label>
-    <label class="wide">Destination <input name="to" required placeholder="Salt Lake City, UT" autocomplete="off"></label>
+    <label class="wide">Start <input name="from" list="towns" required placeholder="Kansas City, MO" autocomplete="off"></label>
+    <label class="wide">Destination <input name="to" list="towns" required placeholder="Salt Lake City, UT" autocomplete="off"></label>
   </div>
   <div class="row">
     <label>First day <input name="date" type="date" required></label>
@@ -34,6 +34,7 @@
   </div>
   <div class="go"><button id="go" class="primary" type="submit">Plan my trip</button><button id="surprise" type="button">Surprise me</button></div>
 </form>
+<datalist id="towns"></datalist>
 
 <div id="status" role="status" aria-live="polite"></div>
 <div id="out"></div>
@@ -48,6 +49,7 @@
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="planner.js"></script>
 <script src="extras.js"></script>
+<script src="towns-input.js"></script>
 <script src="plan-ui.js"></script>
 <script data-goatcounter="https://roadward.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>

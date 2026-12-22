@@ -30,7 +30,7 @@ KINDS = [
     ("public aquarium", "Aquarium"), ("botanical garden", "Garden"),
     ("heritage railway", "Heritage railway"), ("railway museum", "Train museum"),
     ("aviation museum", "Aviation museum"), ("automobile museum", "Car museum"),
-    ("science museum", "Science museum"), ("museum", "Museum"),
+    ("museum ship", "Museum ship"), ("science museum", "Science museum"), ("museum", "Museum"),
     ("state park", "State park"), ("colossal statue", "Giant statue"), ("monument", "Monument"),
     ("planetarium", "Planetarium"), ("dam", "Dam"), ("tourist attraction", "Attraction"),
 ]
@@ -134,10 +134,15 @@ def blurb(s):
     cut = s[:190]
     return cut[:cut.rfind(". ") + 1] if cut.rfind(". ") > 80 else cut[:cut.rfind(" ")].rstrip(",;") + "…"
 
+# Places whose article says they are gone or not built yet. Ghost towns, forts and battlefields are history anyway.
+STILL_WORTH_IT = {"Ghost town", "Fort", "Battlefield", "Historic site", "Memorial", "Monument"}
+GONE = re.compile(r"^.{0,120}?\b(was|were) (a|an|the|one|two|once)\b|\b(defunct|demolished|permanently closed|now closed|proposed|under construction|private residence)\b", re.S)
+
 rows = []
 for t in keep:
     ex, th = Dt.get(t, ["", ""])
     kind, lat, lon = found[t]
+    if kind not in STILL_WORTH_IT and GONE.search(blurb(ex)): continue
     rows.append([t, kind, lat, lon, V[t], blurb(ex), th.replace("https://upload.wikimedia.org/wikipedia/", "")])
 json.dump(rows, open(sys.argv[1], "w"), separators=(",", ":"), ensure_ascii=False)
 log(sum(1 for r in rows if r[5]), "with a blurb,", sum(1 for r in rows if r[6]), "with a picture")
