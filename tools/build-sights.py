@@ -9,7 +9,6 @@ Licence: Wikidata is CC0; blurbs are from Wikipedia, CC BY-SA 4.0; images are li
 Usage: python3 tools/build-sights.py sights-us.json build-sights.log
 """
 import json, re, sys, time, urllib.parse, urllib.request
-from concurrent.futures import ThreadPoolExecutor
 
 UA = {"User-Agent": "roadward-build-sights/1.0 (https://github.com/jammicha/roadward)"}
 SPARQL, WD, WP = "https://query.wikidata.org/sparql", "https://www.wikidata.org/w/api.php", "https://en.wikipedia.org/w/api.php"
@@ -40,7 +39,7 @@ LOG = []
 def log(*a):
     LOG.append(" ".join(str(x) for x in a)); print(LOG[-1], flush=True)
 
-def get(url, params, tries=4):
+def get(url, params, tries=8):
     data = urllib.parse.urlencode(params).encode()
     for i in range(tries):
         try:
@@ -48,7 +47,8 @@ def get(url, params, tries=4):
                 return json.load(r)
         except Exception as e:
             err = e
-            time.sleep(3 * (i + 1))
+            wait = getattr(e, "headers", None) and e.headers.get("Retry-After")
+            time.sleep(min(120, int(wait)) if wait and wait.isdigit() else 5 * (i + 1))
     raise RuntimeError(f"{url}: {err}")
 
 def resolve(label):
@@ -109,8 +109,10 @@ def chunks(xs, n): return [xs[i:i + n] for i in range(0, len(xs), n)]
 
 def run(fn, batches):
     out = {}
-    with ThreadPoolExecutor(3) as ex:
-        for r in ex.map(fn, batches): out.update(r)
+    for i, b in enumerate(batches):   # one at a time, as Wikipedia asks of scripts
+        out.update(fn(b))
+        time.sleep(0.5)
+        if i % 100 == 0: log(fn.__name__, i, "of", len(batches))
     return out
 
 V = run(views, chunks(sorted(found), 50))
