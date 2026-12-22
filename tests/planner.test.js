@@ -43,6 +43,10 @@ assert.deepStrictEqual(stops[0].alternatives.map(a => a.name), ['Mid, NE']);
 stops = R.chooseStops(near, cum.T, 2, 5 * 3600, { 1: 'Bigton, NE' });
 assert.ok(!stops[0].pinned && stops[0].name === 'Mid, NE');
 
+// A town with nowhere to stay loses to one further from the even split.
+stops = R.chooseStops(near.map(t => Object.assign({}, t, { beds: t.name === 'Mid, NE' ? 0 : 5 })), cum.T, 2, 6 * 3600);
+assert.strictEqual(stops[0].name, 'Bigton, NE');
+
 // Sanity warnings catch slow days, over-limit days and mismatched totals.
 const day = (n, mi, h, extra) => ({ n, distance: mi * 1609.344, duration: h * 3600, to: Object.assign({ name: 'X', offKm: 0 }, extra) });
 let w = R.sanityWarnings({ routeDistance: 600 * 1609.344, days: [day(1, 300, 5), day(2, 300, 5)] }, 9);

@@ -62,7 +62,7 @@
           var t = list[j], d = km(lat, lon, t[2], t[3]);
           if (d > maxKm) continue;
           var prev = best.get(t);
-          if (!prev || d < prev.offKm) best.set(t, { name: t[0] + ', ' + t[1], lat: t[2], lon: t[3], big: !!t[4], beds: t[5], idx: i, offKm: d });
+          if (!prev || d < prev.offKm) best.set(t, { name: t[0] + ', ' + t[1], lat: t[2], lon: t[3], big: !!t[4], idx: i, offKm: d });
         }
       }
     }
@@ -99,7 +99,7 @@
   }
 
   // Minutes of detour from the ideal split that a town with few places to stay is worth.
-  // beds is a count from OpenStreetMap, capped at 9 (tools/add-lodging.py); unknown counts are neutral.
+  // beds is how many places to stay a live lookup found; towns not looked up yet are neutral.
   function bedsPenalty(beds) {
     if (beds == null) return 0;
     return beds === 0 ? 240 : beds < 3 ? 60 : beds < 5 ? 15 : 0;
@@ -324,10 +324,23 @@
       progress('Finding towns along the route…');
       var cands = townsNearRoute(known, coords, MAX_TOWN_KM);
       var misses = function (p) { return p.filter(function (s) { return s.fallback; }).length; };
-      picks = chooseStops(cands, T, days, limit, opts.stay);
-      if (misses(picks)) {
+      var choose = function () {
+        var a = chooseStops(cands, T, days, limit, opts.stay);
+        if (!misses(a)) return a;
         var more = chooseStops(cands, T, days + 1, limit, opts.stay);
-        if (misses(more) < misses(picks)) picks = more;
+        return misses(more) < misses(a) ? more : a;
+      };
+      picks = choose();
+      // Look up lodging in each chosen town. One with little or nothing gets a penalty and the nights are chosen again.
+      for (var tries = 0; opts.beds && tries < 4 + 2 * days; tries++) {
+        var next = picks.filter(function (s) { return !s.fallback && !s.pinned && s.beds == null; })[0];
+        if (!next) break;
+        progress('Checking for places to stay in ' + next.name + '…');
+        var found = null;
+        try { found = await opts.beds(next, coords); } catch (e) { /* the page reports it later */ }
+        if (found == null) break;
+        cands.forEach(function (c) { if (c.name === next.name && c.idx === next.idx) c.beds = found; });
+        picks = choose();
       }
       for (var k = 0; k < picks.length; k++) {
         if (!picks[k].fallback) continue;

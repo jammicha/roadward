@@ -67,9 +67,10 @@
     return best;
   }
 
+  var found = {};   // lookups already made on this page
   async function lodging(stop, kind, coords) {
-    var L = LODGING[kind], key = 'rw-stay:' + kind + ':' + stop.lat.toFixed(3) + ',' + stop.lon.toFixed(3), rows = null;
-    try { rows = JSON.parse(sessionStorage.getItem(key)); } catch (e) { /* private mode */ }
+    var L = LODGING[kind], key = 'rw-stay:' + kind + ':' + stop.lat.toFixed(3) + ',' + stop.lon.toFixed(3), rows = found[key] || null;
+    try { rows = rows || JSON.parse(sessionStorage.getItem(key)); } catch (e) { /* private mode */ }
     if (!rows) {
       rows = [];
       for (var i = 0; i < L.phrases.length; i++) {
@@ -78,10 +79,13 @@
         rows = rows.concat(await R.nominatim('search?format=jsonv2&extratags=1&addressdetails=1&bounded=1&limit=40&q=' +
           encodeURIComponent(L.phrases[i]) + '&viewbox=' + viewbox(stop, L.km)));
       }
+      found[key] = rows;
       try { sessionStorage.setItem(key, JSON.stringify(rows)); } catch (e) { /* full or blocked */ }
     }
     return cleanLodging(rows, kind, stop, coords);
   }
+
+  async function countStays(stop, kind, coords) { return (await lodging(stop, kind || 'hotel', coords)).length; }
 
   function bookingUrl(what, checkin) {
     return 'https://www.booking.com/searchresults.html?ss=' + encodeURIComponent(what) + '&checkin=' + checkin +
@@ -279,7 +283,7 @@
     ['Boston, MA', 'Bar Harbor, ME', 4], ['Minneapolis, MN', 'Bozeman, MT', 7], ['Dallas, TX', 'Marfa, TX', 5]
   ];
 
-  var api = { SURPRISES: SURPRISES, lodging: lodging, cleanLodging: cleanLodging, LODGING: LODGING, bookingUrl: bookingUrl, mapsSearch: mapsSearch, webUrl: webUrl,
+  var api = { SURPRISES: SURPRISES, lodging: lodging, countStays: countStays, cleanLodging: cleanLodging, LODGING: LODGING, bookingUrl: bookingUrl, mapsSearch: mapsSearch, webUrl: webUrl,
     sightsNearRoute: sightsNearRoute, pickSights: pickSights, THEMES: THEMES, detour: detour, sunset: sunset, daylight: daylight,
     statesCrossed: statesCrossed, fuel: fuel, gpx: gpx, ics: ics, bingo: bingo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

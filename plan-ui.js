@@ -315,7 +315,7 @@
     btn.disabled = $('surprise').disabled = true;
     if (!keepNight) out.innerHTML = '';
     try {
-      var plan = await R.buildPlan(opts, status);
+      var plan = await R.buildPlan(Object.assign({ beds: function (stop, coords) { return X.countStays(stop, opts.sleep, coords); } }, opts), status);
       if (me !== runNo) return;
       status('');
       trip = { plan: plan, opts: opts, sights: null, chosen: new Set(chosen || []), theme: trip && keepNight ? trip.theme : '', shown: {}, listed: {}, detourKey: {} };
