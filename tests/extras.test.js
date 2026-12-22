@@ -42,6 +42,11 @@ assert.strictEqual(light.leave, '12:00 PM CST');  // 5:34 PM CST minus 5 h drivi
 assert.strictEqual(light.shiftMin, -60);
 assert.strictEqual(light.dark, false);
 
+// ---- states: a town across the river doesn't count, a stretch with no town on the road does
+const near2 = (name, lon, lat) => ({ name, lon, lat });
+assert.deepStrictEqual(X.statesCrossed({ coords, towns: [near2('A, LA', -101, 40), near2('B, LA', -100.7, 40), near2('Over, TX', -100.72, 40.01),
+  near2('C, MS', -100, 40.08), near2('D, AL', -99.3, 40)] }), ['LA', 'MS', 'AL']);
+
 // ---- fuel, calendar, GPX, bingo
 assert.ok(Math.abs(X.fuel(1609.344 * 280, 28, 3.5).cost - 35) < 1e-6);
 const day = { n: 1, date: '2026-12-31', from: { name: 'A, KS' }, to: { name: 'B, CO', lat: 1, lon: 2 }, distance: 1609344, duration: 3600 };

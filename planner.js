@@ -47,7 +47,7 @@
       (grid[key] = grid[key] || []).push(t);
     });
     var best = new Map(), last = null;
-    var dLat = Math.ceil(maxKm / 11 / cell * 10) / 10;
+    var dLat = maxKm / 110; // degrees; a degree of latitude is about 111 km
     for (var i = 0; i < coords.length; i++) {
       var lon = coords[i][0], lat = coords[i][1];
       if (last && km(lat, lon, last[1], last[0]) < 1 && i !== coords.length - 1) continue;
@@ -355,7 +355,7 @@
     var all = [startStop].concat(picks, [endStop]);
     var out = { start: start, end: end, total: whole, today: today, days: [], geometry: r0.geometry, stops: all,
                 routeDistance: r0.distance, routeDuration: T[T.length - 1], speedFactor: factor,
-                google: googleUrl(all), coords: coords, T: T, D: D, towns: townsNearRoute(known, coords, 1.5) };
+                google: googleUrl(all), coords: coords, T: T, D: D, towns: townsNearRoute(known, coords, 15) };
     progress('Checking the weather for each stop…');
     var startTz = timezone(start);
     for (var d = 0; d < all.length - 1; d++) {

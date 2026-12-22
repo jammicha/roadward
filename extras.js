@@ -198,13 +198,23 @@
 
   // ---------- trip facts ----------
 
-  // States and provinces in driving order, from towns right along the route.
+  // States and provinces in driving order: every 5 km, the state of the nearest town. A state
+  // counts once it holds for 15 km, so a town just across a border river doesn't add one.
   function statesCrossed(plan) {
-    var out = [], hits = {};
-    plan.towns.slice().sort(function (a, b) { return a.idx - b.idx; }).forEach(function (t) {
-      var st = t.name.split(', ').pop();
-      hits[st] = (hits[st] || 0) + 1;
-      if (out.indexOf(st) < 0) out.push(st);
+    var out = [], run = null, count = 0, last = null;
+    plan.coords.forEach(function (c, i) {
+      if (last && i !== plan.coords.length - 1 && R.km(last[1], last[0], c[1], c[0]) < 5) return;
+      last = c;
+      var best = null, bestKm = Infinity;
+      plan.towns.forEach(function (t) {
+        var d = Math.abs(t.lat - c[1]) > 0.3 ? Infinity : R.km(t.lat, t.lon, c[1], c[0]);
+        if (d < bestKm) { bestKm = d; best = t; }
+      });
+      if (!best) return;
+      var st = best.name.split(', ').pop();
+      count = st === run ? count + 1 : 1;
+      run = st;
+      if (count >= 3 && out.indexOf(st) < 0) out.push(st);
     });
     return out;
   }
