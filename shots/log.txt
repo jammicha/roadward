@@ -1,0 +1,5 @@
+desk Failed to load resource: the server responded with a status of 404 (Not Found)
+desk ready in 3799 ms
+desk photos 330,330,330,330,330,330,330,330,330,330,160
+phone ready in 5692 ms
+phone photos 330,330,330,0,0,330,330,330,0,0
