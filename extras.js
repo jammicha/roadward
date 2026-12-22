@@ -27,6 +27,15 @@
     return /^https?:\/\/[^\s"'<>]+$/i.test(u) && !/yahoo\.com|facebook\.com|yelp\.com/i.test(u) ? u : null;
   }
 
+  // Small places let their web addresses lapse and strangers take them over, and a page can't
+  // check that from the browser. So only link sites run by hotel and campground chains or governments;
+  // for the rest the map link leads to the current details.
+  var TRUSTED = /(^|\.)(marriott|hilton|hyatt|ihg|wyndhamhotels|choicehotels|bestwestern|radissonhotels|motel6|redroof|extendedstayamerica|woodspring|drury|druryhotels|laquinta|sonesta|redlion|omnihotels|fourseasons|accor|cobblestonestay|staycobblestone|myplacehotels|koa|thousandtrails|recreation|reserveamerica)\.(com|gov)$|\.gov$|\.(state|parks)\.[a-z]{2}\.us$|\.gc\.ca$/i;
+
+  function trustedSite(u) {
+    try { return u && TRUSTED.test(new URL(u).hostname) ? u : null; } catch (e) { return null; }
+  }
+
   // Turns raw Nominatim rows into a short, clean list: real, named places only, one row per
   // place, the ones with a website or phone first (a sign the listing is maintained),
   // then the ones closest to the route.
@@ -43,6 +52,7 @@
       seen.push(p);
       p.townKm = R.km(stop.lat, stop.lon, p.lat, p.lon);
       p.routeKm = coords ? distanceToRoute(p, coords, stop.idx) : null;
+      p.link = trustedSite(p.site);
       p.score = (p.site ? 0 : 6) + (p.phone ? 0 : 2) + (p.routeKm == null ? p.townKm : p.routeKm);
       out.push(p);
     });
@@ -310,7 +320,7 @@
     ['Boston, MA', 'Bar Harbor, ME', 4], ['Minneapolis, MN', 'Bozeman, MT', 7], ['Dallas, TX', 'Marfa, TX', 5]
   ];
 
-  var api = { SURPRISES: SURPRISES, photoUrl: photoUrl, lodging: lodging, countStays: countStays, cleanLodging: cleanLodging, LODGING: LODGING, bookingUrl: bookingUrl, mapsSearch: mapsSearch, webUrl: webUrl,
+  var api = { SURPRISES: SURPRISES, photoUrl: photoUrl, lodging: lodging, countStays: countStays, cleanLodging: cleanLodging, LODGING: LODGING, bookingUrl: bookingUrl, mapsSearch: mapsSearch, webUrl: webUrl, trustedSite: trustedSite,
     sightsNearRoute: sightsNearRoute, bigDetours: bigDetours, pickSights: pickSights, THEMES: THEMES, detour: detour, sunset: sunset, daylight: daylight,
     statesCrossed: statesCrossed, fuel: fuel, gpx: gpx, ics: ics, bingo: bingo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

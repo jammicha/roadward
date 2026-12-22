@@ -21,6 +21,9 @@ assert.ok(Math.abs(list[0].routeKm - 1.11) < 0.05);
 assert.strictEqual(X.webUrl('javascript:alert(1)'), null);
 assert.strictEqual(X.webUrl('www.example.com/x'), 'https://www.example.com/x');
 assert.strictEqual(X.webUrl('https://a.example/"onclick="x'), null);
+assert.strictEqual(X.trustedSite('https://www.hilton.com/en/hotels/x/'), 'https://www.hilton.com/en/hotels/x/');
+assert.ok(X.trustedSite('https://stateparks.utah.gov/x'));
+['https://www.goodlifeonthebricks.com/', 'https://hilton.com.evil.example/', 'https://nothilton.com/', null].forEach(u => assert.strictEqual(X.trustedSite(u), null));
 assert.ok(X.bookingUrl('Hampton, Rawlins, WY', '2026-12-31').includes('checkout=2027-01-01'));
 
 // ---- sights: near the route only, in order, spread out, theme respected, home turf skipped

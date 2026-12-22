@@ -184,7 +184,7 @@
       var where = [s.address, s.routeKm != null ? (s.routeKm < 0.8 ? 'by the route' : miles(s.routeKm) + ' mi from the route') : ''].filter(Boolean).join(', ');
       return '<li><div><b>' + e(s.name) + '</b><small>' + e(where) + '</small></div><div class="links">' +
         (kind === 'hotel' ? '<a href="' + e(X.bookingUrl(s.name + ', ' + town, d.date)) + '" target="_blank" rel="noopener">Check rooms</a>' : '') +
-        (s.site ? '<a href="' + e(s.site) + '" target="_blank" rel="noopener">Website</a>' : '') +
+        (s.link ? '<a href="' + e(s.link) + '" target="_blank" rel="noopener">Website</a>' : '') +
         (s.phone ? '<a href="tel:' + e(s.phone.replace(/[^+\d]/g, '')) + '">Call</a>' : '') +
         '<a href="' + e(X.mapsSearch(s.name + ', ' + (s.address || town))) + '" target="_blank" rel="noopener">Map</a></div></li>';
     }).join('') + '</ul><p class="more">' + (list.length > max ? '<button type="button" class="noprint">Show all ' + list.length + '</button> ' : '') + all + '</p>';
