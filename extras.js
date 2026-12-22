@@ -198,23 +198,27 @@
 
   // ---------- trip facts ----------
 
-  // States and provinces in driving order: every 5 km, the state of the nearest town. A state
-  // counts once it holds for 15 km, so a town just across a border river doesn't add one.
-  function statesCrossed(plan) {
-    var out = [], run = null, count = 0, last = null;
-    plan.coords.forEach(function (c, i) {
-      if (last && i !== plan.coords.length - 1 && R.km(last[1], last[0], c[1], c[0]) < 5) return;
+  function inside(rings, lon, lat) {
+    var odd = false;
+    rings.forEach(function (r) {
+      for (var i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+        if ((r[i + 1] > lat) !== (r[j + 1] > lat) && lon < (r[j] - r[i]) * (lat - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) odd = !odd;
+      }
+    });
+    return odd;
+  }
+
+  // States and provinces in driving order, from their outlines (states-us.json), checked every
+  // 2 km. Two checks in a row are needed, so a border road doesn't add a state you never enter.
+  function statesCrossed(coords, outlines) {
+    var out = [], run = null, last = null;
+    coords.forEach(function (c, i) {
+      if (last && i !== coords.length - 1 && R.km(last[1], last[0], c[1], c[0]) < 2) return;
       last = c;
-      var best = null, bestKm = Infinity;
-      plan.towns.forEach(function (t) {
-        var d = Math.abs(t.lat - c[1]) > 0.3 ? Infinity : R.km(t.lat, t.lon, c[1], c[0]);
-        if (d < bestKm) { bestKm = d; best = t; }
-      });
-      if (!best) return;
-      var st = best.name.split(', ').pop();
-      count = st === run ? count + 1 : 1;
+      var st = run && inside(outlines[run], c[0], c[1]) ? run :
+        Object.keys(outlines).filter(function (k) { return inside(outlines[k], c[0], c[1]); })[0] || null;
+      if (st && st === run && out[out.length - 1] !== st && out.indexOf(st) < 0) out.push(st);
       run = st;
-      if (count >= 3 && out.indexOf(st) < 0) out.push(st);
     });
     return out;
   }

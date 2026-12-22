@@ -42,10 +42,12 @@ assert.strictEqual(light.leave, '12:00 PM CST');  // 5:34 PM CST minus 5 h drivi
 assert.strictEqual(light.shiftMin, -60);
 assert.strictEqual(light.dark, false);
 
-// ---- states: a town across the river doesn't count, a stretch with no town on the road does
-const near2 = (name, lon, lat) => ({ name, lon, lat });
-assert.deepStrictEqual(X.statesCrossed({ coords, towns: [near2('A, LA', -101, 40), near2('B, LA', -100.7, 40), near2('Over, TX', -100.72, 40.01),
-  near2('C, MS', -100, 40.08), near2('D, AL', -99.3, 40)] }), ['LA', 'MS', 'AL']);
+// ---- states: real outlines. I-80 passes just north of Colorado at Julesburg without entering it.
+const OUT = require('../states-us.json');
+const line = (...pts) => pts.slice(1).flatMap((b, i) => Array.from({ length: 200 }, (_, k) => [pts[i][0] + (b[0] - pts[i][0]) * k / 200, pts[i][1] + (b[1] - pts[i][1]) * k / 200]));
+assert.deepStrictEqual(X.statesCrossed(line([-101.7, 41.12], [-102.3, 41.08], [-103, 41.14], [-104.8, 41.13]), OUT), ['NE', 'WY']);
+assert.deepStrictEqual(X.statesCrossed(line([-90.08, 30.0], [-89.3, 30.38], [-88.1, 30.66]), OUT), ['LA', 'MS', 'AL']);
+assert.strictEqual(Object.keys(OUT).length >= 62, true);
 
 // ---- fuel, calendar, GPX, bingo
 assert.ok(Math.abs(X.fuel(1609.344 * 280, 28, 3.5).cost - 35) < 1e-6);

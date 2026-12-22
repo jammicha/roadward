@@ -18,7 +18,7 @@ global.fetch = (u, o = {}) => realFetch(u, { ...o, headers: { ...(o.headers || {
     try {
       const opts = { from, to, hours, date, pace: 'limit', stay: {}, towns: TOWNS, beds: (stop, coords) => X.countStays(stop, 'hotel', coords) };
       const p = await R.buildPlan(opts), sights = X.sightsNearRoute(SIGHTS, p.coords);
-      console.log(`\n${from} -> ${to}: ${p.days.length} days, ${R.fmtMiles(p.routeDistance)} mi, states ${X.statesCrossed(p).join(' ')}`);
+      console.log(`\n${from} -> ${to}: ${p.days.length} days, ${R.fmtMiles(p.routeDistance)} mi, states ${X.statesCrossed(p.coords, require('../states-us.json')).join(' ')}`);
       assert.deepStrictEqual(p.warnings.filter(w => !/off the route/.test(w)), [], 'unexpected warnings');
       let total = 0, lit = 0;
       for (const d of p.days) {

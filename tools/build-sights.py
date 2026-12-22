@@ -142,6 +142,8 @@ rows = []
 for t in keep:
     ex, th = Dt.get(t, ["", ""])
     kind, lat, lon = found[t]
+    if kind == "Rock formation" and (re.search(r"([Ff]ormation|Group|Shale|Sandstone|Limestone|Member|Supergroup|Tuff|Chalk|Gneiss|Suite|Basin|arc|belt)( \(.*\))?$", t)
+            or re.search(r"geologic(al)? unit|stratigraph", ex)): continue  # geology, not a place to visit
     if kind not in STILL_WORTH_IT and GONE.search(blurb(ex)): continue
     rows.append([t, kind, lat, lon, V[t], blurb(ex), th.replace("https://upload.wikimedia.org/wikipedia/", "")])
 json.dump(rows, open(sys.argv[1], "w"), separators=(",", ":"), ensure_ascii=False)

@@ -355,7 +355,7 @@
     var all = [startStop].concat(picks, [endStop]);
     var out = { start: start, end: end, total: whole, today: today, days: [], geometry: r0.geometry, stops: all,
                 routeDistance: r0.distance, routeDuration: T[T.length - 1], speedFactor: factor,
-                google: googleUrl(all), coords: coords, T: T, D: D, towns: townsNearRoute(known, coords, 15) };
+                google: googleUrl(all), coords: coords, T: T, D: D };
     progress('Checking the weather for each stop…');
     var startTz = timezone(start);
     for (var d = 0; d < all.length - 1; d++) {

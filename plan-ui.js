@@ -50,7 +50,7 @@
 
   function render() {
     var p = trip.plan, o = trip.opts, h = '';
-    var states = X.statesCrossed(p);
+    var states = trip.states;
     h += '<div class="trip-head"><h2>' + e(p.start.name) + ' to ' + e(p.end.name) + '</h2><ul class="facts">' +
       '<li><b>' + p.days.length + '</b>' + (p.days.length === 1 ? 'day' : 'days') + '</li>' +
       '<li><b>' + R.fmtMiles(p.routeDistance) + '</b>miles</li>' +
@@ -196,7 +196,7 @@
   function deal() {
     var titles = [];
     Object.keys(trip.listed).forEach(function (n) { trip.listed[n].forEach(function (s) { if (s.name.length < 38) titles.push(s.name); }); });
-    $('bingo').innerHTML = X.bingo(titles, X.statesCrossed(trip.plan)).map(function (c) {
+    $('bingo').innerHTML = X.bingo(titles, trip.states).map(function (c) {
       return '<button type="button" aria-pressed="' + (c === 'FREE') + '">' + e(c) + '</button>'; }).join('');
   }
 
@@ -315,10 +315,11 @@
     btn.disabled = $('surprise').disabled = true;
     if (!keepNight) out.innerHTML = '';
     try {
+      var outlines = fetch('states-us.json').then(function (r) { return r.json(); }).catch(function () { return {}; });
       var plan = await R.buildPlan(Object.assign({ beds: function (stop, coords) { return X.countStays(stop, opts.sleep, coords); } }, opts), status);
       if (me !== runNo) return;
       status('');
-      trip = { plan: plan, opts: opts, sights: null, chosen: new Set(chosen || []), theme: trip && keepNight ? trip.theme : '', shown: {}, listed: {}, detourKey: {} };
+      trip = { plan: plan, states: X.statesCrossed(plan.coords, await outlines), opts: opts, sights: null, chosen: new Set(chosen || []), theme: trip && keepNight ? trip.theme : '', shown: {}, listed: {}, detourKey: {} };
       var mine = trip;
       saveLink();
       render();
