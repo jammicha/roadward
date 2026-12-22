@@ -3,179 +3,54 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Plan any road trip by the day: enter start, end, date and hours of driving per day, and Roadward splits the route into daily drives with overnight towns, a map and the forecast. Free, no account.">
-<title>Plan a road trip by the day — Roadward</title>
+<meta name="description" content="Plan a road trip day by day: overnight towns with hotels or campgrounds, sights along the drive, weather, daylight and fuel cost. Free, no account.">
+<title>Plan a road trip day by day — Roadward</title>
 <link rel="canonical" href="https://jammicha.github.io/roadward/plan.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Roadward">
-<meta property="og:title" content="Plan a road trip by the day — Roadward">
-<meta property="og:description" content="Enter start, end, date and hours per day. Get daily drives, overnight towns, a map and the forecast. Free, no account.">
+<meta property="og:title" content="Plan a road trip day by day — Roadward">
+<meta property="og:description" content="Overnight towns with places to stay, sights along the drive, weather, daylight and fuel cost. Free, no account.">
 <meta property="og:url" content="https://jammicha.github.io/roadward/plan.html">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-<style>
-  :root { --ink:#1a1a1a; --muted:#555; --line:#ddd; --accent:#0b5d1e; }
-  * { box-sizing:border-box; }
-  body { font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; color:var(--ink); margin:0 auto; max-width:820px; padding:24px 16px 48px; line-height:1.5; }
-  h1 { font-size:1.7em; margin-bottom:.2em; }
-  h2 { font-size:1.2em; border-bottom:2px solid var(--ink); padding-bottom:.2em; margin-top:1.8em; }
-  .sub { color:var(--muted); margin-top:0; }
-  form { display:grid; grid-template-columns:1fr 1fr; gap:12px; background:#f7f7f5; border:1px solid var(--line); padding:16px; }
-  label { display:flex; flex-direction:column; font-size:.9em; font-weight:600; gap:4px; }
-  input, select { font:inherit; font-weight:normal; padding:9px 10px; border:1px solid #bbb; border-radius:4px; }
-  button { grid-column:1 / -1; font:inherit; font-weight:600; padding:11px; background:var(--accent); color:#fff; border:0; border-radius:4px; cursor:pointer; }
-  button:disabled { opacity:.6; cursor:wait; }
-  #status { color:var(--muted); min-height:1.5em; margin:10px 0; }
-  #status.err { color:#a40000; }
-  #map { height:340px; border:1px solid var(--line); margin:12px 0; display:none; }
-  table { border-collapse:collapse; width:100%; font-size:.92em; display:block; overflow-x:auto; }
-  th, td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
-  th { background:#f4f4f4; }
-  .day { border:1px solid var(--line); padding:10px 14px; margin:12px 0; }
-  .day h3 { margin:.1em 0 .3em; font-size:1.05em; }
-  .day p { margin:.3em 0; }
-  .src { font-size:.8em; color:var(--muted); }
-  .src a { color:var(--muted); }
-  .note { font-size:.9em; color:var(--muted); }
-  .warn { border-left:4px solid #b8860b; background:#fff8e6; padding:6px 12px; margin:12px 0; font-size:.92em; }
-  .warn ul { margin:.3em 0; padding-left:1.2em; }
-  nav { font-size:.9em; border-bottom:1px solid var(--line); padding-bottom:8px; margin-bottom:16px; }
-  footer { margin-top:3em; border-top:2px solid var(--ink); padding-top:1em; font-size:.85em; color:var(--muted); }
-  @media (max-width:600px) { form { grid-template-columns:1fr; } body { font-size:17px; padding:16px 12px 40px; } }
-  @media print { nav, form, #status, footer .noprint { display:none; } body { max-width:none; padding:0; } .day { break-inside:avoid; } }
-</style>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="plan.css">
 </head>
 <body>
+<header class="top"><div class="wrap"><a class="brand" href="index.html">Roadward</a><nav><a href="plan.html">Plan a trip</a><a href="index.html#trips">Ready-made trips</a></nav></div></header>
+<div class="hero"><div class="wrap"><h1>Where are you driving?</h1><p>Get a day-by-day plan with a town for each night, places to sleep and good reasons to pull over.</p></div></div>
 
-<nav><a href="index.html">Roadward home</a> · <strong>Plan a trip</strong></nav>
-
-<h1>Plan a road trip by the day</h1>
-<p class="sub">Tell us where, when and how long you want to drive each day. We split the route into daily drives, find a town for each night and add the forecast. Free, no account.</p>
-
-<form id="f">
-  <label>Start <input name="from" required placeholder="Kansas City, MO" autocomplete="off"></label>
-  <label>Destination <input name="to" required placeholder="Salt Lake City, UT" autocomplete="off"></label>
-  <label>First day <input name="date" type="date" required></label>
-  <label>Max hours of driving per day <input name="hours" type="number" min="1" max="14" step="0.5" value="7" required></label>
-  <label>Your pace <select name="pace"><option value="limit">At the speed limit</option><option value="over10">About 10% over the limit</option></select></label>
-  <button id="go" type="submit">Plan my trip</button>
+<main class="wrap">
+<form id="f" class="planner">
+  <div class="row">
+    <label class="wide">Start <input name="from" list="towns" required placeholder="Kansas City, MO" autocomplete="off"></label>
+    <label class="wide">Destination <input name="to" list="towns" required placeholder="Salt Lake City, UT" autocomplete="off"></label>
+  </div>
+  <div class="row">
+    <label>First day <input name="date" type="date" required></label>
+    <label>Most hours a day <input name="hours" type="number" min="1" max="14" step="0.5" value="7" required></label>
+    <label>Sleep in <select name="sleep"><option value="hotel">Hotels, motels</option><option value="camp">Campgrounds</option></select></label>
+    <label>Your pace <select name="pace"><option value="limit">Speed limit</option><option value="over10">About 10% over</option></select></label>
+  </div>
+  <div class="go"><button id="go" class="primary" type="submit">Plan my trip</button><button id="surprise" type="button">Surprise me</button></div>
 </form>
+<datalist id="towns"></datalist>
 
 <div id="status" role="status" aria-live="polite"></div>
-<div id="map"></div>
 <div id="out"></div>
+</main>
 
-<footer>
-<p>Routes and distances from <a href="https://project-osrm.org/">OSRM</a>. Its public server assumes you drive at 80% of the speed limit, so its times run 10–20% longer than real driving; we show 87% of its time, which matched typical drive times on 9 test routes to within about 10%. Choose "About 10% over the limit" to plan at that pace instead. Overnight towns come from <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0) and <a href="https://www.naturalearthdata.com/">Natural Earth</a>, places from <a href="https://nominatim.org/">Nominatim</a> and OpenStreetMap, weather from <a href="https://open-meteo.com/">Open-Meteo</a>, map © OpenStreetMap contributors. Each number below links to the query that produced it.</p>
-<p class="noprint">These are free public services, so planning takes about 10 seconds and may fail at busy times. Drive times assume no stops and good roads; add time for fuel, food and weather.</p>
-<p>Want a plan for your own route? <a href="https://github.com/jammicha/roadward/issues/new?template=route-request.md">Request a route</a>.</p>
-</footer>
+<footer><div class="wrap">
+<p><strong>Before you go.</strong> Drive times assume good roads and no stops. Hotel and campground listings come from OpenStreetMap volunteers, so check that a place is open and has a room before you count on it. Check opening hours for sights, too, especially in winter.</p>
+<p>Routes: <a href="https://project-osrm.org/">OSRM</a>. Its times run long, so we show 87% of them, which came within about 10% of typical drive times on 9 test routes. Places and lodging: <a href="https://nominatim.org/">Nominatim</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Sights: <a href="https://en.wikipedia.org/">Wikipedia</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>) and <a href="https://www.wikidata.org/">Wikidata</a>; each photo's credit is on its Wikipedia page. Towns: <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0) and <a href="https://www.naturalearthdata.com/">Natural Earth</a>. Weather: <a href="https://open-meteo.com/">Open-Meteo</a>.</p>
+<p>These are free public services, so a plan takes about 10 seconds and can fail at busy times. <a href="https://github.com/jammicha/roadward/issues/new?template=route-request.md">Request a hand-made route</a>.</p>
+</div></footer>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="vendor/leaflet/leaflet.js"></script>
 <script src="planner.js"></script>
-<script>
-(function () {
-  var R = window.Roadward, f = document.getElementById('f'), out = document.getElementById('out');
-  var statusEl = document.getElementById('status'), mapEl = document.getElementById('map'), map, layer;
-
-  function status(msg, err) { statusEl.textContent = msg || ''; statusEl.className = err ? 'err' : ''; }
-
-  function wxText(w) {
-    if (w.unavailable) return w.ahead < 0 ? 'Date has passed.' : 'Forecast not out yet (Open-Meteo covers the next 16 days). Check back closer to the trip.';
-    if (w.error) return 'Forecast could not be loaded right now.';
-    var s = 'High ' + Math.round(w.high) + '°F, low ' + Math.round(w.low) + '°F';
-    if (w.rain != null) s += ', ' + w.rain + '% chance of precipitation';
-    if (w.snow > 0) s += ', ' + w.snow.toFixed(1) + ' in of snow';
-    return s + '.';
-  }
-
-  function render(p, opts) {
-    var e = R.esc, h = '';
-    var total = p.days.reduce(function (a, d) { a.m += d.distance; a.s += d.duration; return a; }, { m: 0, s: 0 });
-    h += '<h2>' + e(p.start.name) + ' → ' + e(p.end.name) + '</h2>';
-    h += '<p>' + p.days.length + (p.days.length === 1 ? ' day' : ' days') + ', ' + R.fmtMiles(total.m) + ' miles, about ' +
-         R.fmtDuration(total.s) + ' of driving, with at most ' + e(opts.hours) + ' hours a day. ' +
-         '<a href="' + e(p.google) + '">Compare this route in Google Maps</a>.</p>';
-    if (p.warnings && p.warnings.length) {
-      h += '<div class="warn"><strong>Check before you rely on this:</strong><ul>' +
-           p.warnings.map(function (x) { return '<li>' + e(x) + '</li>'; }).join('') + '</ul></div>';
-    }
-    h += '<table><tr><th>Day</th><th>Drive</th><th>Miles</th><th>Time</th><th>Night</th><th>Low</th></tr>';
-    p.days.forEach(function (d, i) {
-      var last = i === p.days.length - 1;
-      h += '<tr><td>' + R.fmtDate(d.date) + '</td><td>' + e(d.from.name) + ' → ' + e(d.to.name) + '</td><td>' + R.fmtMiles(d.distance) +
-           '</td><td>' + R.fmtDuration(d.duration) + '</td><td>' + (last ? 'Arrive' : e(d.to.name)) + '</td><td>' +
-           (d.wx.low != null ? Math.round(d.wx.low) + '°F' : '—') + '</td></tr>';
-    });
-    h += '</table>';
-    p.days.forEach(function (d, i) {
-      var last = i === p.days.length - 1, town = d.to.name.replace(/^near /, '');
-      var checkout = R.addDays(d.date, 1);
-      h += '<div class="day"><h3>Day ' + d.n + ' — ' + R.fmtDate(d.date) + ': ' + e(d.from.name) + ' → ' + e(d.to.name) + '</h3>';
-      h += '<p><strong>' + R.fmtMiles(d.distance) + ' mi, about ' + R.fmtDuration(d.duration) + '</strong> of driving. ' +
-           '<span class="src">(<a href="' + e(d.query) + '">OSRM route data</a>)</span>' +
-           (d.to.offKm > 1.6 && !last ? ' ' + e(d.to.name) + ' is about ' + Math.round(d.to.offKm / 1.609) + ' mi off the route.' : '') + '</p>';
-      h += '<p>Weather in ' + e(d.to.name) + ': ' + e(wxText(d.wx)) + (d.wx.url ? ' <span class="src">(<a href="' + e(d.wx.url) + '">Open-Meteo query</a>)</span>' : '') + '</p>';
-      if (d.to.unnamed) h += '<p class="note">No town was found near this night\'s stop. Look at the map for the nearest place with lodging, or try more hours per day.</p>';
-      if (!last) {
-        h += '<p>Sleep: <a href="https://www.booking.com/searchresults.html?ss=' + encodeURIComponent(town) + '&checkin=' + d.date + '&checkout=' + checkout + '&group_adults=2">hotels in ' + e(town) + ' for ' + R.fmtDate(d.date) + '</a>' +
-             ' · Things to do: <a href="https://en.wikivoyage.org/w/index.php?search=' + encodeURIComponent(town.split(',')[0]) + '">Wikivoyage</a></p>';
-      }
-      h += '</div>';
-    });
-    h += '<p class="note">Share this plan: <a href="' + e(location.href) + '">copy this page\'s link</a>. It rebuilds the plan with fresh drive times and weather each time it opens.</p>';
-    out.innerHTML = h;
-
-    if (window.L) {
-      mapEl.style.display = 'block';
-      if (!map) {
-        map = L.map(mapEl);
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap contributors' }).addTo(map);
-      }
-      if (layer) layer.remove();
-      layer = L.featureGroup().addTo(map);
-      L.geoJSON(p.geometry, { style: { color: '#0b5d1e', weight: 4 } }).addTo(layer);
-      p.stops.forEach(function (s, i) {
-        var label = i === 0 ? 'Start: ' : i === p.stops.length - 1 ? 'End: ' : 'Night ' + i + ': ';
-        L.marker([s.lat, s.lon]).bindPopup(R.esc(label + s.name)).addTo(layer);
-      });
-      map.fitBounds(layer.getBounds(), { padding: [20, 20] });
-    }
-  }
-
-  async function run(opts) {
-    var btn = document.getElementById('go');
-    btn.disabled = true; out.innerHTML = '';
-    try {
-      var plan = await R.buildPlan(opts, status);
-      status('');
-      render(plan, opts);
-    } catch (err) {
-      status(err.message || 'Something went wrong. Please try again in a minute.', true);
-    } finally { btn.disabled = false; }
-  }
-
-  function readForm() {
-    var d = new FormData(f);
-    return { from: d.get('from').trim(), to: d.get('to').trim(), date: d.get('date'), hours: parseFloat(d.get('hours')), pace: d.get('pace') || 'limit' };
-  }
-
-  f.addEventListener('submit', function (ev) {
-    ev.preventDefault();
-    var o = readForm();
-    history.replaceState(null, '', '?' + new URLSearchParams({ from: o.from, to: o.to, date: o.date, hours: o.hours, pace: o.pace }));
-    run(o);
-  });
-
-  var q = new URLSearchParams(location.search);
-  f.elements.date.value = q.get('date') || R.addDays(new Date().toISOString().slice(0, 10), 7);
-  if (q.get('from')) f.elements.from.value = q.get('from');
-  if (q.get('to')) f.elements.to.value = q.get('to');
-  if (q.get('hours')) f.elements.hours.value = q.get('hours');
-  if (q.get('pace') === 'over10') f.elements.pace.value = 'over10';
-  if (q.get('from') && q.get('to')) run(readForm());
-})();
-</script>
+<script src="extras.js"></script>
+<script src="towns-input.js"></script>
+<script src="plan-ui.js"></script>
 <script data-goatcounter="https://roadward.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

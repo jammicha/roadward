@@ -29,6 +29,24 @@ assert.ok(stops[0].fallback);
 stops = R.chooseStops([], cum.T, 2, 6 * 3600);
 assert.ok(stops[0].fallback && stops[0].idx === 5);
 
+// Typed towns resolve from the list only when there is one clear match.
+const list = [['Moab', 'UT', 38.57, -109.55, 1], ['St. Louis', 'MO', 38.6, -90.2, 1], ['Twin', 'OH', 1, 1, 0], ['Twin', 'OH', 2, 2, 0]];
+assert.strictEqual(R.findTown(list, 'moab, utah').name, 'Moab, UT');
+assert.strictEqual(R.findTown(list, 'Saint Louis, MO, USA').name, 'St. Louis, MO');
+assert.strictEqual(R.findTown(list, 'Twin, OH'), null);
+assert.strictEqual(R.findTown(list, 'Moab'), null);
+
+// A town the traveller picked is used when it fits, and ignored when it does not.
+stops = R.chooseStops(near, cum.T, 2, 6 * 3600, { 1: 'Bigton, NE' });
+assert.ok(stops[0].name === 'Bigton, NE' && stops[0].pinned);
+assert.deepStrictEqual(stops[0].alternatives.map(a => a.name), ['Mid, NE']);
+stops = R.chooseStops(near, cum.T, 2, 5 * 3600, { 1: 'Bigton, NE' });
+assert.ok(!stops[0].pinned && stops[0].name === 'Mid, NE');
+
+// A town with nowhere to stay loses to one further from the even split.
+stops = R.chooseStops(near.map(t => Object.assign({}, t, { beds: t.name === 'Mid, NE' ? 0 : 5 })), cum.T, 2, 6 * 3600);
+assert.strictEqual(stops[0].name, 'Bigton, NE');
+
 // Sanity warnings catch slow days, over-limit days and mismatched totals.
 const day = (n, mi, h, extra) => ({ n, distance: mi * 1609.344, duration: h * 3600, to: Object.assign({ name: 'X', offKm: 0 }, extra) });
 let w = R.sanityWarnings({ routeDistance: 600 * 1609.344, days: [day(1, 300, 5), day(2, 300, 5)] }, 9);

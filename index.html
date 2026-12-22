@@ -3,109 +3,61 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Free road-trip plans where every drive time, overnight stop and opening hour carries the API it came from: OSRM routing, Nominatim coordinates, Wikivoyage and nps.gov facts, Open-Meteo forecasts.">
-<title>Roadward — road-trip plans where every number has a source</title>
+<meta name="description" content="Free road-trip planner. Get a town for each night with places to stay, sights along the drive, weather, daylight and fuel cost. No account.">
+<title>Roadward — plan a road trip day by day</title>
 <link rel="canonical" href="https://jammicha.github.io/roadward/">
-<style>
-  :root { --ink:#1a1a1a; --muted:#555; --line:#ddd; --accent:#0b5d1e; --prov-bg:#f4f1e8; }
-  * { box-sizing:border-box; }
-  body { font-family:Georgia,'Times New Roman',serif; color:var(--ink); margin:0 auto; max-width:760px; padding:24px 16px 48px; line-height:1.55; background:#fff; }
-  h1 { font-size:1.7em; line-height:1.25; margin-bottom:.2em; }
-  h2 { font-size:1.25em; border-bottom:2px solid var(--ink); padding-bottom:.25em; margin-top:2em; }
-  .sub { color:var(--muted); font-style:italic; margin-top:0; }
-  .prov { display:block; background:var(--prov-bg); border-left:4px solid #b8a24a; font-family:'Courier New',monospace; font-size:.78em; color:#5a4d1c; padding:4px 8px; margin:6px 0 10px; }
-  .card { border:1px solid var(--line); background:#fafafa; padding:12px 14px; margin:12px 0; }
-  .card h3 { margin:.1em 0 .3em; font-size:1.05em; }
-  .card p { margin:.2em 0; font-size:.95em; }
-  ul { padding-left:1.2em; }
-  li { margin-bottom:.6em; }
-  footer { margin-top:3em; border-top:2px solid var(--ink); padding-top:1em; font-size:.85em; color:var(--muted); }
-</style>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Roadward">
-<meta property="og:title" content="Roadward — road-trip plans where every number has a source">
-<meta property="og:description" content="Free road-trip plans where every drive time, overnight stop and opening hour carries the API it came from: OSRM routing, Nominatim coordinates, Wikivoyage and nps.gov facts, Open-Meteo forecasts.">
+<meta property="og:title" content="Roadward — plan a road trip day by day">
+<meta property="og:description" content="Free road-trip planner. Get a town for each night with places to stay, sights along the drive, weather, daylight and fuel cost. No account.">
 <meta property="og:url" content="https://jammicha.github.io/roadward/">
 <meta name="twitter:card" content="summary">
-<style id="rw-shared">
-  body { font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; }
-  .glance { display:block; overflow-x:auto; }
-  .leg, .wx, .prov { overflow-wrap:anywhere; }
-  @media (max-width:600px) {
-    body { font-size:17px; padding:16px 12px 40px; }
-    h1 { font-size:1.45em; }
-    nav a { display:inline-block; padding:6px 2px; }
-    .leg, .wx { font-size:.85em; }
-  }
-  @media print {
-    nav, .stamp-all { display:none; }
-    body { max-width:none; padding:0; font-size:11pt; }
-    a { color:inherit; text-decoration:none; }
-    h2, h3 { break-after:avoid; }
-    .leg, .wx, .glance, li { break-inside:avoid; }
-  }
-</style>
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
+<header class="top"><div class="wrap"><a class="brand" href="index.html">Roadward</a><nav><a href="plan.html">Plan a trip</a><a href="#trips">Ready-made trips</a></nav></div></header>
+<div class="hero"><div class="wrap"><h1>Know where you’ll sleep, and what’s worth stopping for</h1><p>Say where you’re going and how long you like to drive. Roadward splits the trip into days, finds places to stay each night and picks out sights along the road. Free, with no account.</p></div></div>
+<main class="wrap">
+<form class="planner" action="plan.html" method="get">
+  <div class="row">
+    <label class="wide">Start <input name="from" list="towns" required placeholder="Kansas City, MO" autocomplete="off"></label>
+    <label class="wide">Destination <input name="to" list="towns" required placeholder="Salt Lake City, UT" autocomplete="off"></label>
+  </div>
+  <div class="go"><button class="primary" type="submit">Plan my trip</button><button name="surprise" value="1" type="submit" formnovalidate>Surprise me</button></div>
+</form>
+<datalist id="towns"></datalist>
 
-<h1>Roadward — road-trip plans where every number has a source</h1>
-<p class="sub">Free, no account, nothing to install. Each plan is one static page you can send to whoever is driving.</p>
+<section><h2>Pick a road and go</h2>
+<p>Open one of these to see a full plan, then change the dates, the towns or the hours to suit you.</p>
+<div class="trips">
+<a class="trip" href="plan.html?from=Las+Vegas%2C+NV&amp;to=Moab%2C+UT&amp;hours=5"><h3>Las Vegas to Moab</h3><p>Desert to red rock through southern Utah.</p></a>
+<a class="trip" href="plan.html?from=Denver%2C+CO&amp;to=Rapid+City%2C+SD&amp;hours=5"><h3>Denver to Rapid City</h3><p>High plains to the Black Hills.</p></a>
+<a class="trip" href="plan.html?from=San+Francisco%2C+CA&amp;to=Portland%2C+OR&amp;hours=6"><h3>San Francisco to Portland</h3><p>Up the length of Northern California and Oregon.</p></a>
+<a class="trip" href="plan.html?from=Boston%2C+MA&amp;to=Bar+Harbor%2C+ME&amp;hours=4"><h3>Boston to Bar Harbor</h3><p>New England to the edge of Acadia.</p></a>
+<a class="trip" href="plan.html?from=New+Orleans%2C+LA&amp;to=Savannah%2C+GA&amp;hours=5"><h3>New Orleans to Savannah</h3><p>Across the Gulf South to the Atlantic.</p></a>
+<a class="trip" href="plan.html?from=Chicago%2C+IL&amp;to=Nashville%2C+TN&amp;hours=5"><h3>Chicago to Nashville</h3><p>Big city to Music City.</p></a>
+</div></section>
 
-<p>A road-trip planner should tell you how long each day's drive really takes and where to sleep — not make you split the legs by hand in a map app that knows nothing about overnight towns or sights. That is what these pages do: drive times and distances come from <strong>OSRM</strong>, coordinates from <strong>Nominatim/OpenStreetMap</strong>, sights and hours from <strong>Wikivoyage</strong> and official park pages, weather from <strong>Open-Meteo</strong> for the exact dates of the trip. Every figure on a plan carries the API it came from and the date it was fetched, with a clickable link to re-run the query yourself.</p>
+<section id="trips"><h2>Trips researched by hand</h2>
+<p>These go deeper, with notes on opening hours, detours and winter roads.</p>
+<div class="trips">
+<a class="trip" href="kc-to-slc.html"><h3>Kansas City to Salt Lake City</h3><p>Across Nebraska and Wyoming on I-80 in winter.</p><p class="meta">3 days, December 26 to 28</p></a>
+<a class="trip" href="denver-to-santa-fe.html"><h3>Denver to Santa Fe</h3><p>Over Raton Pass, with a night in Trinidad.</p><p class="meta">2 days, any weekend</p></a>
+<a class="trip" href="austin-to-marfa.html"><h3>Austin to Marfa</h3><p>West Texas by way of Ozona and Fort Davis.</p><p class="meta">2 days, any weekend</p></a>
+<a class="trip" href="estespark.html"><h3>Denver to Estes Park</h3><p>A short mountain weekend beside Rocky Mountain National Park.</p><p class="meta">2 days, winter</p></a>
+<a class="trip" href="beacon.html"><h3>New York City to the Hudson Valley</h3><p>Beacon and Cold Spring, with what is open in winter.</p><p class="meta">2 days, any weekend</p></a>
+</div></section>
 
-<span class="prov">WHY THIS IS DIFFERENT FROM AN AI ANSWER: an AI can invent a plausible 4-hour drive that is really 6. Here the number is printed next to the OSRM query that produced it, so you can check it in one click — and spot it when the forecast has moved.</span>
-
-<div class="card" style="border:2px solid var(--accent);background:#f3f8f3;">
-<h3><a href="plan.html">Plan your own route →</a></h3>
-<p>Enter a start, a destination, a date and how many hours a day you want to drive. Roadward splits the route into daily drives, picks a town for each night, draws the map and adds the forecast, live in your browser. The link it gives you is shareable.</p>
-</div>
-
-<h2>Trip plans</h2>
-
-<div class="card">
-<h3><a href="denver-to-santa-fe.html">Denver → Santa Fe in two drives (any weekend), overnight Trinidad via Raton Pass</a></h3>
-<p>A deliberately undated plan: OSRM puts the split at Trinidad, Colorado — 201.0 mi / ~3 h 35 from Denver, then 188.6 mi / ~3 h 16 over <strong>Raton Pass (7,834 ft)</strong> into Santa Fe on I-25. The two legs add up to the direct Denver–Santa Fe drive within a tenth of a mile, so the overnight costs you nothing.</p>
-<p><strong>Evergreen by design:</strong> no dates in the title or heading, one live model-run weather snapshot for Trinidad labelled as such, and Santa Fe museum hours quoted from Wikivoyage with the Monday-closure season spelled out rather than guessed.</p>
-</div>
-
-<div class="card">
-<h3><a href="austin-to-marfa.html">Austin → Marfa in two drives (any weekend), overnight Ozona via Fort Davis</a></h3>
-<p>The first page generated end-to-end from our own route splitter: OSRM puts the split at Ozona, Texas (226.7 mi / ~4 h 05 from Austin), and Day 2 runs through Fort Davis National Historic Site — hours and fees quoted from nps.gov, closed only Thanksgiving Day, Christmas Day, New Year's Day and Martin Luther King Jr. Day — then 28.5 mi to Marfa.</p>
-<p><strong>Honest about its weak points:</strong> the census API now needs a key so the Ozona population (2,663 in 2020) is quoted from Wikipedia's citation; no bed availability is promised; Marfa venue hours are unverified and labelled as such.</p>
-</div>
-
-<div class="card">
-<h3><a href="kc-to-slc.html">Kansas City → Salt Lake City in three drives (Dec 26–28, I-80 in winter)</a></h3>
-<p>~1,074 mi as a single OSRM quote; overnights in North Platte NE and Rawlins WY. Day 1 = US 169/I-29 → Lincoln NE (Omaha is 39.7 mi off the fetched polyline — measured on the page). Day 2 = 362 straight miles of I-80 through Cheyenne to Rawlins. Day 3 = I-80 west through Rock Springs and Evanston, over Parley's Summit into SLC; Ogden is 32.2 mi off this route.</p>
-<p><strong>Why it exists:</strong> the "just take I-80" advice is wrong for a third of this trip, and winter overnight lows at Rawlins decide whether you leave at 6am or 9am.</p>
-</div>
-
-<div class="card">
-<h3><a href="estespark.html">Denver → Estes Park, two days in winter (any weekend)</a></h3>
-<p>Two ~98-minute drives on US-36 W, overnight at ~2,300 m elevation. Includes Rocky Mountain National Park road status quoted from nps.gov: Trail Ridge Road is seasonally closed mid-Oct–late May, and the page flags that rather than hiding it.</p>
-</div>
-
-<div class="card">
-<h3><a href="beacon.html">New York City → Hudson Valley: Beacon + Cold Spring (any weekend)</a></h3>
-<p>A 2-day weekend loop out of NYC: ~96 min to Beacon, overnight there, 14 minutes to Cold Spring on day 2. Includes what is actually open in winter: Wikivoyage lists Constitution Island public tours as late June–end of September only, and Hudson Highlands State Park / Breakneck Ridge trails closed until April 2027 — both flagged on the page, not buried.</p>
-</div>
-
-<h2>What it is not (yet)</h2>
-<ul>
-<li><strong>No signup, no install.</strong> The <a href="plan.html">planner</a> runs in your browser against free public APIs, so it can be slow or fail at busy times. The hand-made trip pages below go further, with sights and opening hours checked one by one.</li>
-<li><strong>Weather is a forecast, not a promise.</strong> Models move; re-fetch before you drive. Where a page quotes a temperature it says which model run it came from.</li>
-<li><strong>Hours are only as good as the source.</strong> Anything we could not verify is labelled "confirm before you go" rather than guessed.</li>
-</ul>
-
-<h2>Want one for your route?</h2>
-<p><a href="plan.html">Use the planner</a> for daily drives, overnight towns and weather in about ten seconds. For a full hand-checked page with sights and opening hours, <a href="https://github.com/jammicha/roadward/issues">open an issue on the repo</a> with your start, end, dates and hours per day.</p>
-
-<footer>
-<p>Want a plan for your own route? <a href="https://github.com/jammicha/roadward/issues/new?template=route-request.md">Request a route</a>.</p>
-<p><strong>Roadward</strong> — trip pages where every number has a source. Built Wed Dec 16, 2026 · updated Thu Dec 17, 2026.</p>
-<p>Data sources: OSRM (router.project-osrm.org) for drive times and distances · Nominatim/OpenStreetMap for coordinates · Wikivoyage API (en.wikivoyage.org) and official park sites for sights and hours · Open-Meteo for daily weather. Each plan page links the exact query behind each number.</p>
-</footer>
-
+<section><h2>You can check our numbers</h2>
+<p style="max-width:65ch">Each day’s drive links to the route data behind it, forecasts link to their source and every sight links to its Wikipedia page. If something looks off, you can see where it came from.</p>
+</section>
+</main>
+<footer><div class="wrap">
+<p>Want a route researched by hand? <a href="https://github.com/jammicha/roadward/issues/new?template=route-request.md">Request a route</a>.</p>
+<p>Data: <a href="https://project-osrm.org/">OSRM</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://en.wikipedia.org/">Wikipedia</a>, <a href="https://open-meteo.com/">Open-Meteo</a>, <a href="https://www.geonames.org/">GeoNames</a>.</p>
+</div></footer>
+<script src="planner.js"></script>
+<script src="towns-input.js"></script>
 <script data-goatcounter="https://roadward.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

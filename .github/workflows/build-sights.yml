@@ -1,0 +1,26 @@
+name: Build sights data
+
+on:
+  workflow_dispatch:
+    inputs:
+      extra_only:
+        description: Only refresh the hand-listed places (about a minute instead of an hour)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/build-sights.py sights-us.json tools/build-sights.log ${{ inputs.extra_only && '--extra' || '' }}
+      - name: Commit the data to this branch
+        run: |
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add sights-us.json tools/build-sights.log
+          git commit -m "Rebuild sights data" && git pull --rebase && git push

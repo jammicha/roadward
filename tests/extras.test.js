@@ -1,0 +1,68 @@
+// Offline unit tests for extras.js. Run: node tests/extras.test.js
+const assert = require('assert');
+const X = require('../extras.js');
+
+// ---- lodging: junk is dropped, duplicates merge, maintained listings near the route come first
+const row = (name, type, lat, lon, extratags) => ({ name, type, lat, lon, extratags, address: { road: 'Main St', town: 'Testville' } });
+const coords = Array.from({ length: 101 }, (_, i) => [-101 + i * 0.02, 40]);
+const stop = { lat: 40, lon: -100, idx: 50 };
+const list = X.cleanLodging([
+  row('Far Inn', 'hotel', 40.09, -100, { website: 'https://far.example' }),
+  row('No Contact Motel', 'motel', 40.001, -100, {}),
+  row('Good Hotel', 'hotel', 40.01, -100, { website: 'https://good.example', phone: '+1 555-0100;+1 555-0101' }),
+  row('Good Hotel & Suites', 'hotel', 40.0101, -100, {}),
+  row('Pawnee Retirement Hotel', 'hotel', 40, -100, {}),
+  row('', 'hotel', 40, -100, {}),
+  row('Hotel Cafe', 'cafe', 40, -100, {}),
+], 'hotel', stop, coords);
+assert.deepStrictEqual(list.map(x => x.name), ['Good Hotel', 'No Contact Motel', 'Far Inn']);
+assert.strictEqual(list[0].phone, '+1 555-0100');
+assert.ok(Math.abs(list[0].routeKm - 1.11) < 0.05);
+assert.strictEqual(X.webUrl('javascript:alert(1)'), null);
+assert.strictEqual(X.webUrl('www.example.com/x'), 'https://www.example.com/x');
+assert.strictEqual(X.webUrl('https://a.example/"onclick="x'), null);
+assert.ok(X.bookingUrl('Hampton, Rawlins, WY', '2026-12-31').includes('checkout=2027-01-01'));
+
+// ---- sights: near the route only, in order, spread out, theme respected, home turf skipped
+const rows = [
+  ['Home Museum', 'Museum', 40, -101, 9e5, '', ''], ['Big Ball', 'Roadside oddity', 40.01, -100.4, 500, 'A ball.', 'commons/a.jpg'],
+  ['Old Fort', 'Fort', 40.02, -99.9, 800, '', ''], ['Remote Falls', 'Waterfall', 41, -100, 9e5, '', ''], ['State Park', 'State park', 39.97, -99.5, 700, '', '']];
+const near = X.sightsNearRoute(rows, coords);
+assert.deepStrictEqual(near.map(s => s.title), ['Home Museum', 'Big Ball', 'Old Fort', 'State Park']);
+const T = coords.map((_, i) => i * 100);
+const plan = { T, stops: [{ lat: 40, lon: -101 }], days: [{ n: 1, from: { idx: 0 }, to: { idx: 100 }, duration: 10000 }] };
+assert.deepStrictEqual(X.pickSights(near, plan, 1, '', 6).map(s => s.title), ['Big Ball', 'Old Fort', 'State Park']);
+assert.deepStrictEqual(X.pickSights(near, plan, 1, 'history', 6).map(s => s.title), ['Old Fort']);
+
+// ---- famous places further out are offered separately, less-known ones are not
+assert.deepStrictEqual(X.bigDetours([['Famous Park', 'National park', 40.3, -100, 90000, '', ''], ['Quiet Park', 'State park', 40.3, -100, 300, '', ''],
+  ['Roadside Park', 'National park', 40.01, -100, 90000, '', '']], coords).map(s => s.title), ['Famous Park']);
+
+// ---- sunset against published times (Open-Meteo: Cheyenne Dec 22, 2026 is 4:34 PM MST = 23:34 UTC)
+assert.ok(Math.abs(X.sunset('2026-12-22', 41.11, -104.81) - Date.parse('2026-12-22T23:34:00Z')) < 3 * 60000);
+assert.strictEqual(X.sunset('2026-06-21', 71.3, -156.8), null);
+const light = X.daylight({ date: '2026-12-22', duration: 5 * 3600, to: { lat: 41.11, lon: -104.81 }, wx: { tz: 'America/Denver' } }, 'America/Chicago', 0);
+assert.strictEqual(light.leave, '12:00 PM CST');  // 5:34 PM CST minus 5 h driving and 30 min of breaks
+assert.strictEqual(light.shiftMin, -60);
+assert.strictEqual(light.dark, false);
+
+// ---- states: real outlines. I-80 passes just north of Colorado at Julesburg without entering it.
+const OUT = require('../states-us.json');
+const line = (...pts) => pts.slice(1).flatMap((b, i) => Array.from({ length: 200 }, (_, k) => [pts[i][0] + (b[0] - pts[i][0]) * k / 200, pts[i][1] + (b[1] - pts[i][1]) * k / 200]));
+assert.deepStrictEqual(X.statesCrossed(line([-101.7, 41.12], [-102.3, 41.08], [-103, 41.14], [-104.8, 41.13]), OUT), ['NE', 'WY']);
+assert.deepStrictEqual(X.statesCrossed(line([-90.08, 30.0], [-89.3, 30.38], [-88.1, 30.66]), OUT), ['LA', 'MS', 'AL']);
+assert.strictEqual(Object.keys(OUT).length >= 62, true);
+
+// ---- fuel, calendar, GPX, bingo
+assert.ok(Math.abs(X.fuel(1609.344 * 280, 28, 3.5).cost - 35) < 1e-6);
+const day = { n: 1, date: '2026-12-31', from: { name: 'A, KS' }, to: { name: 'B, CO', lat: 1, lon: 2 }, distance: 1609344, duration: 3600 };
+const ics = X.ics({ days: [day] }, { 1: [{ title: 'Ünusual; place, ' + 'x'.repeat(90) }] }, 'https://e.example');
+assert.ok(ics.includes('DTEND;VALUE=DATE:20270101') && ics.includes('\\;'));
+assert.ok(ics.split('\r\n').every(l => Buffer.byteLength(l) <= 75));
+const gpx = X.gpx({ stops: [{ lat: 1, lon: 2, name: 'A & B' }], coords, start: { name: 'A' }, end: { name: 'B' } }, []);
+assert.ok(gpx.includes('A &amp; B') && gpx.includes('</gpx>'));
+const card = X.bingo(['S1', 'S2'], ['KS', 'CO']);
+assert.strictEqual(card.length, 25);
+assert.strictEqual(new Set(card).size, 25);
+assert.strictEqual(card[12], 'FREE');
+console.log('extras unit tests passed');

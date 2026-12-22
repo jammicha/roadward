@@ -47,7 +47,7 @@
       (grid[key] = grid[key] || []).push(t);
     });
     var best = new Map(), last = null;
-    var dLat = Math.ceil(maxKm / 11 / cell * 10) / 10;
+    var dLat = maxKm / 110; // degrees; a degree of latitude is about 111 km
     for (var i = 0; i < coords.length; i++) {
       var lon = coords[i][0], lat = coords[i][1];
       if (last && km(lat, lon, last[1], last[0]) < 1 && i !== coords.length - 1) continue;
@@ -74,23 +74,48 @@
   // closest to an even split, then bigger towns (more likely to have lodging),
   // then towns right on the route. A night with no listed town gets an even split
   // point instead, marked fallback, for the caller to name.
-  function chooseStops(cands, T, days, limitSec) {
+  // pins maps a night number to a town the traveller chose; it is used when it fits.
+  // Every returned stop carries the other towns that would also have worked that night.
+  function chooseStops(cands, T, days, limitSec, pins) {
     var total = T[T.length - 1], prevT = 0, stops = [];
     for (var k = 1; k < days; k++) {
-      var left = days - k + 1, target = prevT + (total - prevT) / left, best = null, bestScore = Infinity;
+      var left = days - k + 1, target = prevT + (total - prevT) / left, best = null, bestScore = Infinity, fits = [];
       for (var i = 0; i < cands.length; i++) {
         var c = cands[i], t = T[c.idx];
         if (t <= prevT + 0.25 * (total - prevT) / left) continue;
         if (t - prevT > limitSec * 1.001) continue;
         if (total - t > (days - k) * limitSec * 1.001) continue;
-        var score = Math.abs(t - target) / 60 - (c.big ? 30 : 0) + c.offKm * 3;
+        var score = Math.abs(t - target) / 60 - (c.big ? 30 : 0) + c.offKm * 3 + bedsPenalty(c.beds);
+        fits.push({ c: c, score: score });
         if (score < bestScore) { bestScore = score; best = c; }
       }
+      var pin = pins && pins[k] && fits.filter(function (f) { return f.c.name === pins[k]; })[0];
+      if (pin) best = pin.c;
       if (!best) best = { fallback: true, idx: splitIndex(T, prevT, 1 / left), offKm: 0 };
-      stops.push(best);
+      stops.push(Object.assign({}, best, { pinned: !!pin, alternatives: alternatives(fits, best, T, prevT) }));
       prevT = T[best.idx];
     }
     return stops;
+  }
+
+  // Minutes of detour from the ideal split that a town with few places to stay is worth.
+  // beds is how many places to stay a live lookup found; towns not looked up yet are neutral.
+  function bedsPenalty(beds) {
+    if (beds == null) return 0;
+    return beds === 0 ? 240 : beds < 3 ? 60 : beds < 5 ? 15 : 0;
+  }
+
+  // Up to 8 other towns for a night, in driving order, at least 10 minutes apart.
+  function alternatives(fits, best, T, prevT) {
+    var out = [];
+    fits.filter(function (f) { return f.c.beds !== 0; }).sort(function (a, b) { return (b.c.big - a.c.big) || (a.score - b.score); }).forEach(function (f) {
+      if (out.length >= 8 || Math.abs(T[f.c.idx] - T[best.idx]) < 600) return;
+      if (out.some(function (o) { return Math.abs(T[o.idx] - T[f.c.idx]) < 600; })) return;
+      out.push(f.c);
+    });
+    return out.sort(function (a, b) { return a.idx - b.idx; }).map(function (c) {
+      return { name: c.name, idx: c.idx, drive: T[c.idx] - prevT };
+    });
   }
 
   // Index along the route where an even split of the remaining time falls.
@@ -181,13 +206,47 @@
     var wait = lastNominatim + 1100 - Date.now();
     if (wait > 0) await sleep(wait);
     lastNominatim = Date.now();
-    var r = await fetch(NOMINATIM + path, { headers: { 'Accept-Language': 'en' } });
+    var r = null;
+    for (var attempt = 0; attempt < 3; attempt++) {
+      if (attempt) await sleep(2500 * attempt);
+      r = await fetch(NOMINATIM + path, { headers: { 'Accept-Language': 'en' } });
+      lastNominatim = Date.now();
+      if (r.status !== 429 && r.status < 500) break;
+    }
     if (r.status === 429 || r.status === 629) throw new Error('The free place-lookup service is busy. Please try again in a minute.');
     if (!r.ok) throw new Error('Nominatim answered HTTP ' + r.status);
     return r.json();
   }
 
-  async function geocode(query) {
+  // Changing one night's town re-plans the trip; remembered answers keep that instant.
+  var memo = {};
+  function remember(key, make) {
+    if (!memo[key]) memo[key] = make().catch(function (e) { delete memo[key]; throw e; });
+    return memo[key];
+  }
+
+  var STATES = { alabama: 'AL', alaska: 'AK', arizona: 'AZ', arkansas: 'AR', california: 'CA', colorado: 'CO', connecticut: 'CT', delaware: 'DE',
+    'district of columbia': 'DC', florida: 'FL', georgia: 'GA', hawaii: 'HI', idaho: 'ID', illinois: 'IL', indiana: 'IN', iowa: 'IA', kansas: 'KS', kentucky: 'KY',
+    louisiana: 'LA', maine: 'ME', maryland: 'MD', massachusetts: 'MA', michigan: 'MI', minnesota: 'MN', mississippi: 'MS', missouri: 'MO', montana: 'MT',
+    nebraska: 'NE', nevada: 'NV', 'new hampshire': 'NH', 'new jersey': 'NJ', 'new mexico': 'NM', 'new york': 'NY', 'north carolina': 'NC', 'north dakota': 'ND',
+    ohio: 'OH', oklahoma: 'OK', oregon: 'OR', pennsylvania: 'PA', 'rhode island': 'RI', 'south carolina': 'SC', 'south dakota': 'SD', tennessee: 'TN', texas: 'TX',
+    utah: 'UT', vermont: 'VT', virginia: 'VA', washington: 'WA', 'west virginia': 'WV', wisconsin: 'WI', wyoming: 'WY', alberta: 'AB', 'british columbia': 'BC',
+    manitoba: 'MB', 'new brunswick': 'NB', 'nova scotia': 'NS', ontario: 'ON', quebec: 'QC', saskatchewan: 'SK' };
+
+  // "Moab, UT" or "Moab, Utah" from the town list, without asking the lookup service.
+  // Null unless exactly one town (or one well-known town) fits, so odd input still gets a real lookup.
+  function findTown(towns, query) {
+    var m = /^\s*([^,]+?)\s*,\s*([^,]+?)\s*(?:,\s*(?:USA?|Canada)\s*)?$/i.exec(query);
+    if (!m) return null;
+    var name = m[1].toLowerCase().replace(/^saint /, 'st. '), st = STATES[m[2].toLowerCase()] || m[2].toUpperCase();
+    var hits = towns.filter(function (t) { return t[1] === st && t[0].toLowerCase().replace(/^saint /, 'st. ') === name; });
+    if (hits.length > 1) hits = hits.filter(function (t) { return t[4]; });
+    return hits.length === 1 ? { lat: hits[0][2], lon: hits[0][3], name: hits[0][0] + ', ' + hits[0][1], query: query } : null;
+  }
+
+  function geocode(query) { return remember('geo:' + query.toLowerCase(), function () { return geocodeNow(query); }); }
+
+  async function geocodeNow(query) {
     var res = await nominatim('search?format=jsonv2&limit=1&addressdetails=1&q=' + encodeURIComponent(query));
     if (!res.length) throw new Error('Could not find "' + query + '". Try adding a state, like "Moab, UT".');
     var r = res[0];
@@ -201,8 +260,12 @@
     return { lat: +r.lat, lon: +r.lon, name: name };
   }
 
-  async function route(points, full) {
+  function route(points, full) {
     var url = osrmUrl(points, full);
+    return remember('route:' + url, function () { return routeNow(url); });
+  }
+
+  async function routeNow(url) {
     var r = await fetch(url);
     var j = await r.json();
     if (j.code !== 'Ok') throw new Error('No drivable route found (' + (j.message || j.code) + ').');
@@ -212,20 +275,26 @@
 
   async function weather(p, date, today) {
     var ahead = daysBetween(today, date);
-    if (ahead < 0 || ahead >= FORECAST_DAYS) return { unavailable: true, ahead: ahead };
+    if (ahead < 0 || ahead >= FORECAST_DAYS) return { unavailable: true, ahead: ahead, tz: await timezone(p) };
     var url = meteoUrl(p, date);
     try {
       var j = null;
-      for (var attempt = 0; attempt < 2 && !(j && j.daily); attempt++) {
-        if (attempt) await sleep(1500);  // one retry: the free API sometimes drops a request
+      for (var attempt = 0; attempt < 3 && !(j && j.daily); attempt++) {
+        if (attempt) await sleep(1000 * attempt);  // retry: the free API sometimes drops a request
         try { j = await (await fetch(url)).json(); } catch (e) { j = null; }
       }
-      if (!j || !j.daily) return { error: true, url: url };
+      if (!j || !j.daily) return { error: true, url: url, tz: await timezone(p) };
       return {
         high: j.daily.temperature_2m_max[0], low: j.daily.temperature_2m_min[0],
-        rain: j.daily.precipitation_probability_max[0], snow: j.daily.snowfall_sum[0], url: url
+        rain: j.daily.precipitation_probability_max[0], snow: j.daily.snowfall_sum[0], tz: j.timezone, url: url
       };
     } catch (e) { return { error: true, url: url }; }
+  }
+
+  // The IANA time zone at a place, or null. Used for local leave-by times.
+  function timezone(p) {
+    var url = METEO + '?latitude=' + p.lat.toFixed(2) + '&longitude=' + p.lon.toFixed(2) + '&daily=sunset&forecast_days=1&timezone=auto';
+    return remember('tz:' + url, async function () { return (await (await fetch(url)).json()).timezone || null; }).catch(function () { return null; });
   }
 
   // ---------- plan ----------
@@ -241,9 +310,10 @@
     progress = progress || function () {};
     var today = new Date().toISOString().slice(0, 10);
     progress('Finding ' + opts.from + '…');
-    var start = await geocode(opts.from);
+    var known = await loadTowns(opts);
+    var start = findTown(known, opts.from) || await geocode(opts.from);
     progress('Finding ' + opts.to + '…');
-    var end = await geocode(opts.to);
+    var end = findTown(known, opts.to) || await geocode(opts.to);
     progress('Getting the route…');
     var whole = await route([start, end], true);
     var r0 = whole.routes[0], ann = r0.legs[0].annotation, coords = r0.geometry.coordinates;
@@ -252,19 +322,32 @@
     var limit = opts.hours * 3600, days = numDays(T[T.length - 1], opts.hours), picks = [];
     if (days > 1) {
       progress('Finding towns along the route…');
-      var cands = townsNearRoute(await loadTowns(opts), coords, MAX_TOWN_KM);
+      var cands = townsNearRoute(known, coords, MAX_TOWN_KM);
       var misses = function (p) { return p.filter(function (s) { return s.fallback; }).length; };
-      picks = chooseStops(cands, T, days, limit);
-      if (misses(picks)) {
-        var more = chooseStops(cands, T, days + 1, limit);
-        if (misses(more) < misses(picks)) picks = more;
+      var choose = function () {
+        var a = chooseStops(cands, T, days, limit, opts.stay);
+        if (!misses(a)) return a;
+        var more = chooseStops(cands, T, days + 1, limit, opts.stay);
+        return misses(more) < misses(a) ? more : a;
+      };
+      picks = choose();
+      // Look up lodging in each chosen town. One with little or nothing gets a penalty and the nights are chosen again.
+      for (var tries = 0; opts.beds && tries < 4 + 2 * days; tries++) {
+        var next = picks.filter(function (s) { return !s.fallback && !s.pinned && s.beds == null; })[0];
+        if (!next) break;
+        progress('Checking for places to stay in ' + next.name + '…');
+        var found = null;
+        try { found = await opts.beds(next, coords); } catch (e) { /* the page reports it later */ }
+        if (found == null) break;
+        cands.forEach(function (c) { if (c.name === next.name && c.idx === next.idx) c.beds = found; });
+        picks = choose();
       }
       for (var k = 0; k < picks.length; k++) {
         if (!picks[k].fallback) continue;
         var c = coords[picks[k].idx];
         progress('Naming the stop for night ' + (k + 1) + '…');
         var near = await nearestTown({ lat: c[1], lon: c[0] });
-        picks[k] = { name: near.name, lat: c[1], lon: c[0], idx: picks[k].idx, offKm: 0, unnamed: true };
+        picks[k] = { name: near.name, lat: c[1], lon: c[0], idx: picks[k].idx, offKm: 0, unnamed: true, alternatives: [] };
       }
     }
     var startStop = { name: start.name, lat: start.lat, lon: start.lon, idx: 0, offKm: 0 };
@@ -272,10 +355,11 @@
     var all = [startStop].concat(picks, [endStop]);
     var out = { start: start, end: end, total: whole, today: today, days: [], geometry: r0.geometry, stops: all,
                 routeDistance: r0.distance, routeDuration: T[T.length - 1], speedFactor: factor,
-                google: googleUrl(all) };
+                google: googleUrl(all), coords: coords, T: T, D: D };
+    progress('Checking the weather for each stop…');
+    var startTz = timezone(start);
     for (var d = 0; d < all.length - 1; d++) {
       var date = addDays(opts.date, d), from = all[d], to = all[d + 1];
-      progress('Weather for ' + to.name + '…');
       out.days.push({
         n: d + 1, date: date, from: from, to: to,
         distance: D[to.idx] - D[from.idx], duration: T[to.idx] - T[from.idx],
@@ -283,6 +367,7 @@
         wx: await weather(to, date, today)
       });
     }
+    out.startTz = await startTz;
     out.warnings = sanityWarnings(out, opts.hours);
     return out;
   }
@@ -291,7 +376,7 @@
     numDays: numDays, addDays: addDays, daysBetween: daysBetween,
     fmtMiles: fmtMiles, fmtDuration: fmtDuration, fmtDate: fmtDate, placeName: placeName,
     esc: esc, osrmUrl: osrmUrl, meteoUrl: meteoUrl, googleUrl: googleUrl, buildPlan: buildPlan,
-    cumulative: cumulative, townsNearRoute: townsNearRoute, chooseStops: chooseStops,
+    cumulative: cumulative, townsNearRoute: townsNearRoute, chooseStops: chooseStops, km: km, findTown: findTown, loadTowns: loadTowns, nominatim: nominatim, route: route,
     splitIndex: splitIndex, sanityWarnings: sanityWarnings, SPEED_FACTOR: SPEED_FACTOR, PACE: PACE
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
