@@ -74,23 +74,41 @@
   // closest to an even split, then bigger towns (more likely to have lodging),
   // then towns right on the route. A night with no listed town gets an even split
   // point instead, marked fallback, for the caller to name.
-  function chooseStops(cands, T, days, limitSec) {
+  // pins maps a night number to a town the traveller chose; it is used when it fits.
+  // Every returned stop carries the other towns that would also have worked that night.
+  function chooseStops(cands, T, days, limitSec, pins) {
     var total = T[T.length - 1], prevT = 0, stops = [];
     for (var k = 1; k < days; k++) {
-      var left = days - k + 1, target = prevT + (total - prevT) / left, best = null, bestScore = Infinity;
+      var left = days - k + 1, target = prevT + (total - prevT) / left, best = null, bestScore = Infinity, fits = [];
       for (var i = 0; i < cands.length; i++) {
         var c = cands[i], t = T[c.idx];
         if (t <= prevT + 0.25 * (total - prevT) / left) continue;
         if (t - prevT > limitSec * 1.001) continue;
         if (total - t > (days - k) * limitSec * 1.001) continue;
         var score = Math.abs(t - target) / 60 - (c.big ? 30 : 0) + c.offKm * 3;
+        fits.push({ c: c, score: score });
         if (score < bestScore) { bestScore = score; best = c; }
       }
+      var pin = pins && pins[k] && fits.filter(function (f) { return f.c.name === pins[k]; })[0];
+      if (pin) best = pin.c;
       if (!best) best = { fallback: true, idx: splitIndex(T, prevT, 1 / left), offKm: 0 };
-      stops.push(best);
+      stops.push(Object.assign({}, best, { pinned: !!pin, alternatives: alternatives(fits, best, T, prevT) }));
       prevT = T[best.idx];
     }
     return stops;
+  }
+
+  // Up to 8 other towns for a night, in driving order, at least 10 minutes apart.
+  function alternatives(fits, best, T, prevT) {
+    var out = [];
+    fits.slice().sort(function (a, b) { return (b.c.big - a.c.big) || (a.score - b.score); }).forEach(function (f) {
+      if (out.length >= 8 || Math.abs(T[f.c.idx] - T[best.idx]) < 600) return;
+      if (out.some(function (o) { return Math.abs(T[o.idx] - T[f.c.idx]) < 600; })) return;
+      out.push(f.c);
+    });
+    return out.sort(function (a, b) { return a.idx - b.idx; }).map(function (c) {
+      return { name: c.name, idx: c.idx, drive: T[c.idx] - prevT };
+    });
   }
 
   // Index along the route where an even split of the remaining time falls.
@@ -187,7 +205,16 @@
     return r.json();
   }
 
-  async function geocode(query) {
+  // Changing one night's town re-plans the trip; remembered answers keep that instant.
+  var memo = {};
+  function remember(key, make) {
+    if (!memo[key]) memo[key] = make().catch(function (e) { delete memo[key]; throw e; });
+    return memo[key];
+  }
+
+  function geocode(query) { return remember('geo:' + query.toLowerCase(), function () { return geocodeNow(query); }); }
+
+  async function geocodeNow(query) {
     var res = await nominatim('search?format=jsonv2&limit=1&addressdetails=1&q=' + encodeURIComponent(query));
     if (!res.length) throw new Error('Could not find "' + query + '". Try adding a state, like "Moab, UT".');
     var r = res[0];
@@ -201,8 +228,12 @@
     return { lat: +r.lat, lon: +r.lon, name: name };
   }
 
-  async function route(points, full) {
+  function route(points, full) {
     var url = osrmUrl(points, full);
+    return remember('route:' + url, function () { return routeNow(url); });
+  }
+
+  async function routeNow(url) {
     var r = await fetch(url);
     var j = await r.json();
     if (j.code !== 'Ok') throw new Error('No drivable route found (' + (j.message || j.code) + ').');
@@ -212,20 +243,26 @@
 
   async function weather(p, date, today) {
     var ahead = daysBetween(today, date);
-    if (ahead < 0 || ahead >= FORECAST_DAYS) return { unavailable: true, ahead: ahead };
+    if (ahead < 0 || ahead >= FORECAST_DAYS) return { unavailable: true, ahead: ahead, tz: await timezone(p) };
     var url = meteoUrl(p, date);
     try {
       var j = null;
-      for (var attempt = 0; attempt < 2 && !(j && j.daily); attempt++) {
-        if (attempt) await sleep(1500);  // one retry: the free API sometimes drops a request
+      for (var attempt = 0; attempt < 3 && !(j && j.daily); attempt++) {
+        if (attempt) await sleep(1000 * attempt);  // retry: the free API sometimes drops a request
         try { j = await (await fetch(url)).json(); } catch (e) { j = null; }
       }
       if (!j || !j.daily) return { error: true, url: url };
       return {
         high: j.daily.temperature_2m_max[0], low: j.daily.temperature_2m_min[0],
-        rain: j.daily.precipitation_probability_max[0], snow: j.daily.snowfall_sum[0], url: url
+        rain: j.daily.precipitation_probability_max[0], snow: j.daily.snowfall_sum[0], tz: j.timezone, url: url
       };
     } catch (e) { return { error: true, url: url }; }
+  }
+
+  // The IANA time zone at a place, or null. Used for local leave-by times.
+  function timezone(p) {
+    var url = METEO + '?latitude=' + p.lat.toFixed(2) + '&longitude=' + p.lon.toFixed(2) + '&daily=sunset&forecast_days=1&timezone=auto';
+    return remember('tz:' + url, async function () { return (await (await fetch(url)).json()).timezone || null; }).catch(function () { return null; });
   }
 
   // ---------- plan ----------
@@ -254,9 +291,9 @@
       progress('Finding towns along the route…');
       var cands = townsNearRoute(await loadTowns(opts), coords, MAX_TOWN_KM);
       var misses = function (p) { return p.filter(function (s) { return s.fallback; }).length; };
-      picks = chooseStops(cands, T, days, limit);
+      picks = chooseStops(cands, T, days, limit, opts.stay);
       if (misses(picks)) {
-        var more = chooseStops(cands, T, days + 1, limit);
+        var more = chooseStops(cands, T, days + 1, limit, opts.stay);
         if (misses(more) < misses(picks)) picks = more;
       }
       for (var k = 0; k < picks.length; k++) {
@@ -264,7 +301,7 @@
         var c = coords[picks[k].idx];
         progress('Naming the stop for night ' + (k + 1) + '…');
         var near = await nearestTown({ lat: c[1], lon: c[0] });
-        picks[k] = { name: near.name, lat: c[1], lon: c[0], idx: picks[k].idx, offKm: 0, unnamed: true };
+        picks[k] = { name: near.name, lat: c[1], lon: c[0], idx: picks[k].idx, offKm: 0, unnamed: true, alternatives: [] };
       }
     }
     var startStop = { name: start.name, lat: start.lat, lon: start.lon, idx: 0, offKm: 0 };
@@ -272,10 +309,11 @@
     var all = [startStop].concat(picks, [endStop]);
     var out = { start: start, end: end, total: whole, today: today, days: [], geometry: r0.geometry, stops: all,
                 routeDistance: r0.distance, routeDuration: T[T.length - 1], speedFactor: factor,
-                google: googleUrl(all) };
+                google: googleUrl(all), coords: coords, T: T, D: D, towns: townsNearRoute(await loadTowns(opts), coords, 3) };
+    progress('Checking the weather for each stop…');
+    var startTz = timezone(start);
     for (var d = 0; d < all.length - 1; d++) {
       var date = addDays(opts.date, d), from = all[d], to = all[d + 1];
-      progress('Weather for ' + to.name + '…');
       out.days.push({
         n: d + 1, date: date, from: from, to: to,
         distance: D[to.idx] - D[from.idx], duration: T[to.idx] - T[from.idx],
@@ -283,6 +321,7 @@
         wx: await weather(to, date, today)
       });
     }
+    out.startTz = await startTz;
     out.warnings = sanityWarnings(out, opts.hours);
     return out;
   }
@@ -291,7 +330,7 @@
     numDays: numDays, addDays: addDays, daysBetween: daysBetween,
     fmtMiles: fmtMiles, fmtDuration: fmtDuration, fmtDate: fmtDate, placeName: placeName,
     esc: esc, osrmUrl: osrmUrl, meteoUrl: meteoUrl, googleUrl: googleUrl, buildPlan: buildPlan,
-    cumulative: cumulative, townsNearRoute: townsNearRoute, chooseStops: chooseStops,
+    cumulative: cumulative, townsNearRoute: townsNearRoute, chooseStops: chooseStops, km: km, nominatim: nominatim, route: route,
     splitIndex: splitIndex, sanityWarnings: sanityWarnings, SPEED_FACTOR: SPEED_FACTOR, PACE: PACE
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

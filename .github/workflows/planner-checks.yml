@@ -2,10 +2,10 @@ name: Planner checks
 
 on:
   pull_request:
-    paths: ['planner.js', 'plan.html', 'towns-us.json', 'tests/**', '.github/workflows/planner-checks.yml']
+    paths: ['*.js', 'plan.html', 'index.html', 'towns-us.json', 'sights-us.json', 'tests/**', '.github/workflows/planner-checks.yml']
   push:
     branches: [main]
-    paths: ['planner.js', 'plan.html', 'towns-us.json', 'tests/**', '.github/workflows/planner-checks.yml']
+    paths: ['*.js', 'plan.html', 'index.html', 'towns-us.json', 'sights-us.json', 'tests/**', '.github/workflows/planner-checks.yml']
   schedule:
     - cron: '0 14 * * 1'   # Mondays: catch changes in the public routing data
   workflow_dispatch:
@@ -13,13 +13,15 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Unit tests
-        run: node tests/planner.test.js
+        run: node tests/planner.test.js && node tests/extras.test.js
       - name: Live route check (OSRM, Nominatim, Open-Meteo)
         run: node tests/live-check.js
+      - name: Live lodging and sights check (all Surprise me trips)
+        run: node tests/live-extras.js
