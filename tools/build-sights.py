@@ -135,8 +135,8 @@ def blurb(s):
     return cut[:cut.rfind(". ") + 1] if cut.rfind(". ") > 80 else cut[:cut.rfind(" ")].rstrip(",;") + "…"
 
 # Places whose article says they are gone or not built yet. Ghost towns, forts and battlefields are history anyway.
-STILL_WORTH_IT = {"Ghost town", "Fort", "Battlefield", "Historic site", "Memorial", "Monument"}
-GONE = re.compile(r"^.{0,120}?\b(was|were) (a|an|the|one|two|once)\b|\b(defunct|demolished|permanently closed|now closed|proposed|under construction|private residence)\b", re.S)
+STILL_WORTH_IT = {"Ghost town", "Fort", "Battlefield", "Historic site", "Memorial", "Monument", "Museum ship"}
+GONE = re.compile(r"^[^.]{0,120}?\b(was|were) (a|an|the|one|two|once)\b|\b(defunct|demolished|permanently closed|now closed|proposed|under construction|private residence)\b", re.S)
 
 rows = []
 for t in keep:
