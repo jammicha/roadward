@@ -1,0 +1,138 @@
+"""Build sights-us.json (US and Canada) for the planner: places worth a stop, from Wikidata and Wikipedia.
+
+Runs in GitHub Actions (.github/workflows/build-sights.yml), needs network, no packages.
+Output rows: [title, kind, lat, lon, monthly views, blurb, thumbnail]
+  title      English Wikipedia article title (the link is https://en.wikipedia.org/wiki/<title>)
+  views      average monthly page views over the last 60 days, used only to rank sights
+  thumbnail  path under https://upload.wikimedia.org/wikipedia/ or ""
+Licence: Wikidata is CC0; blurbs are from Wikipedia, CC BY-SA 4.0; images are linked, not copied.
+Usage: python3 tools/build-sights.py sights-us.json build-sights.log
+"""
+import json, re, sys, time, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+UA = {"User-Agent": "roadward-build-sights/1.0 (https://github.com/jammicha/roadward)"}
+SPARQL, WD, WP = "https://query.wikidata.org/sparql", "https://www.wikidata.org/w/api.php", "https://en.wikipedia.org/w/api.php"
+COUNTRIES = {"US": "Q30", "CA": "Q16"}
+# Wikidata class label -> the kind shown to travellers. Labels are resolved to ids at run time,
+# so a wrong id can never slip in. Earlier entries win when a place has several classes.
+KINDS = [
+    ("roadside attraction", "Roadside oddity"), ("novelty architecture", "Roadside oddity"),
+    ("national park of the United States", "National park"), ("national park of Canada", "National park"),
+    ("national monument of the United States", "National monument"),
+    ("National Historic Site of the United States", "Historic site"),
+    ("National Memorial of the United States", "Memorial"),
+    ("ghost town", "Ghost town"), ("battlefield", "Battlefield"), ("fort", "Fort"),
+    ("waterfall", "Waterfall"), ("natural arch", "Natural arch"), ("show cave", "Cave"), ("cave", "Cave"),
+    ("canyon", "Canyon"), ("hot spring", "Hot spring"), ("impact crater", "Crater"), ("dune", "Dunes"),
+    ("rock formation", "Rock formation"), ("mountain pass", "Mountain pass"),
+    ("lighthouse", "Lighthouse"), ("covered bridge", "Covered bridge"), ("observation tower", "Lookout"),
+    ("amusement park", "Amusement park"), ("water park", "Water park"), ("zoo", "Zoo"),
+    ("public aquarium", "Aquarium"), ("botanical garden", "Garden"),
+    ("heritage railway", "Heritage railway"), ("railway museum", "Train museum"),
+    ("aviation museum", "Aviation museum"), ("automobile museum", "Car museum"),
+    ("science museum", "Science museum"), ("museum", "Museum"),
+    ("state park", "State park"), ("colossal statue", "Giant statue"), ("monument", "Monument"),
+    ("planetarium", "Planetarium"), ("dam", "Dam"), ("tourist attraction", "Attraction"),
+]
+LOG = []
+
+def log(*a):
+    LOG.append(" ".join(str(x) for x in a)); print(LOG[-1], flush=True)
+
+def get(url, params, tries=4):
+    data = urllib.parse.urlencode(params).encode()
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, data, UA), timeout=90) as r:
+                return json.load(r)
+        except Exception as e:
+            err = e
+            time.sleep(3 * (i + 1))
+    raise RuntimeError(f"{url}: {err}")
+
+def resolve(label):
+    res = get(WD, {"action": "wbsearchentities", "search": label, "language": "en", "type": "item", "limit": 10, "format": "json"})["search"]
+    hits = [r["id"] for r in res if r.get("label", "").lower() == label.lower() or r.get("match", {}).get("text", "").lower() == label.lower()]
+    return hits[0] if hits else None
+
+def places(qid, country):
+    q = """SELECT ?t (SAMPLE(?c) AS ?coord) WHERE { ?i wdt:P31%s wd:%s; wdt:P17 wd:%s; wdt:P625 ?c .
+      ?a schema:about ?i; schema:isPartOf <https://en.wikipedia.org/>; schema:name ?t .
+      FILTER NOT EXISTS { ?i wdt:P576 ?gone } } GROUP BY ?t"""
+    for path in ("/wdt:P279*", ""):
+        try:
+            rows = get(SPARQL, {"query": q % (path, qid, country), "format": "json"}, 2)["results"]["bindings"]
+            return path, [(r["t"]["value"], r["coord"]["value"]) for r in rows]
+        except RuntimeError as e:
+            log("  retry without subclasses:", qid, country, str(e)[:80])
+    return None, []
+
+found = {}
+for label, kind in KINDS:
+    qid = resolve(label)
+    if not qid:
+        log("UNRESOLVED", label); continue
+    for cc, cq in COUNTRIES.items():
+        path, rows = places(qid, cq)
+        new = 0
+        for t, c in rows:
+            m = re.match(r"Point\(([-\d.]+) ([-\d.]+)\)", c)
+            if m and t not in found:
+                found[t] = [kind, round(float(m[2]), 4), round(float(m[1]), 4)]; new += 1
+        log(f"{label} {qid} {cc}{'' if path else ' (direct only)'}: {len(rows)} places, {new} new")
+log(len(found), "places before ranking")
+
+def views(titles):
+    out, cont = {t: 0 for t in titles}, {}
+    while True:
+        j = get(WP, {"action": "query", "format": "json", "formatversion": 2, "prop": "pageviews", "titles": "|".join(titles), **cont})
+        for p in j["query"].get("pages", []):
+            if p.get("pageviews"):
+                out[p["title"]] = max(out.get(p["title"], 0), round(sum(v or 0 for v in p["pageviews"].values()) / 2))
+        if "continue" not in j: return out
+        cont = j["continue"]
+
+def details(titles):
+    out, cont = {}, {}
+    while True:
+        j = get(WP, {"action": "query", "format": "json", "formatversion": 2, "prop": "extracts|pageimages", "titles": "|".join(titles),
+                     "exintro": 1, "explaintext": 1, "exsentences": 2, "exlimit": 20, "piprop": "thumbnail", "pithumbsize": 330, "pilimit": 20, **cont})
+        for p in j["query"].get("pages", []):
+            o = out.setdefault(p["title"], ["", ""])
+            if p.get("extract"): o[0] = p["extract"]
+            if p.get("thumbnail"): o[1] = p["thumbnail"]["source"]
+        if "continue" not in j: return out
+        cont = j["continue"]
+
+def chunks(xs, n): return [xs[i:i + n] for i in range(0, len(xs), n)]
+
+def run(fn, batches):
+    out = {}
+    with ThreadPoolExecutor(3) as ex:
+        for r in ex.map(fn, batches): out.update(r)
+    return out
+
+V = run(views, chunks(sorted(found), 50))
+# Keep the best 14 per half-degree cell (about 35 x 25 miles), so empty country keeps its few sights.
+cells = {}
+for t, (kind, lat, lon) in found.items():
+    if V.get(t, 0) >= 60: cells.setdefault((int(lat * 2 // 1), int(lon * 2 // 1)), []).append(t)
+keep = sorted(t for ts in cells.values() for t in sorted(ts, key=lambda t: -V[t])[:14])
+log(len(keep), "kept after ranking")
+Dt = run(details, chunks(keep, 20))
+
+def blurb(s):
+    s = re.sub(r"\s*\([^()]*\)", "", re.sub(r"\s+", " ", s)).strip()
+    if len(s) <= 190: return s
+    cut = s[:190]
+    return cut[:cut.rfind(". ") + 1] if cut.rfind(". ") > 80 else cut[:cut.rfind(" ")].rstrip(",;") + "…"
+
+rows = []
+for t in keep:
+    ex, th = Dt.get(t, ["", ""])
+    kind, lat, lon = found[t]
+    rows.append([t, kind, lat, lon, V[t], blurb(ex), th.replace("https://upload.wikimedia.org/wikipedia/", "")])
+json.dump(rows, open(sys.argv[1], "w"), separators=(",", ":"), ensure_ascii=False)
+log(sum(1 for r in rows if r[5]), "with a blurb,", sum(1 for r in rows if r[6]), "with a picture")
+open(sys.argv[2], "w").write("\n".join(LOG) + "\n")
