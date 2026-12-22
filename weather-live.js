@@ -115,7 +115,7 @@
     btn.className = 'wx-refresh';
     btn.textContent = 'Refresh weather now';
     btn.addEventListener('click', function () { refresh(btn); });
-    var anchorBlock = first.closest('.wx') || first.closest('div, li, p') || first.parentNode;
+    var anchorBlock = first.closest('table') || first.closest('.wx') || first.closest('div, li, p') || first.parentNode;
     anchorBlock.parentNode.insertBefore(btn, anchorBlock);
   }
 
