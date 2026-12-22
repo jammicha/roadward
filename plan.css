@@ -45,6 +45,9 @@
 .night label { flex-direction:row; align-items:center; gap:8px; }
 .night select { width:auto; max-width:230px; }
 .more { margin:10px 0 0; }
+.far { margin:12px 0 0; display:flex; flex-wrap:wrap; gap:6px 18px; align-items:center; }
+.far:empty { display:none; }
+.far button { min-height:36px; padding:3px 12px; margin-left:4px; }
 .muted { color:var(--muted); }
 .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; margin-top:18px; padding:18px; }
 .panel h3 { font-size:1.2rem; }

@@ -6,7 +6,7 @@ Output rows: [title, kind, lat, lon, monthly views, blurb, thumbnail]
   views      average monthly page views over the last 60 days, used only to rank sights
   thumbnail  path under https://thumb.wikimedia.org/wikipedia/ (or upload.wikimedia.org when it has no /thumb/), or ""
 Licence: Wikidata is CC0; blurbs are from Wikipedia, CC BY-SA 4.0; images are linked, not copied.
-Usage: python3 tools/build-sights.py sights-us.json build-sights.log
+Usage: python3 tools/build-sights.py sights-us.json build-sights.log [--extra]
 """
 import json, re, sys, time, urllib.parse, urllib.request
 
@@ -68,24 +68,6 @@ def places(qid, country):
             log("  retry without subclasses:", qid, country, str(e)[:80])
     return None, []
 
-found = {}
-for label, kind in KINDS:
-    # Several items can share a label ("fort", "canyon"); use the one that has the most US places.
-    qid, us = None, (None, [])
-    for hit in resolve(label):
-        got = places(hit, COUNTRIES["US"])
-        if qid is None or len(got[1]) > len(us[1]): qid, us = hit, got
-    if not qid:
-        log("UNRESOLVED", label); continue
-    for cc, cq in COUNTRIES.items():
-        path, rows = us if cc == "US" else places(qid, cq)
-        new = 0
-        for t, c in rows:
-            m = re.match(r"Point\(([-\d.]+) ([-\d.]+)\)", c)
-            if m and t not in found:
-                found[t] = [kind, round(float(m[2]), 4), round(float(m[1]), 4)]; new += 1
-        log(f"{label} {qid} {cc}{'' if path else ' (direct only)'}: {len(rows)} places, {new} new")
-log(len(found), "places before ranking")
 
 def views(titles):
     out, cont = {t: 0 for t in titles}, {}
@@ -119,15 +101,6 @@ def run(fn, batches):
         if i % 100 == 0: log(fn.__name__, i, "of", len(batches))
     return out
 
-V = run(views, chunks(sorted(found), 50))
-# Keep the best 14 per half-degree cell (about 35 x 25 miles), so empty country keeps its few sights.
-cells = {}
-for t, (kind, lat, lon) in found.items():
-    if V.get(t, 0) >= 60: cells.setdefault((int(lat * 2 // 1), int(lon * 2 // 1)), []).append(t)
-keep = sorted(t for ts in cells.values() for t in sorted(ts, key=lambda t: -V[t])[:14])
-log(len(keep), "kept after ranking")
-Dt = run(details, chunks(keep, 20))
-
 def blurb(s):
     s = re.sub(r"\s*\([^()]*\)", "", re.sub(r"\s+", " ", s)).strip()
     if len(s) <= 190: return s
@@ -142,14 +115,58 @@ def picture(u):
     u = re.sub(r"^https://(thumb|upload)\.wikimedia\.org/wikipedia/", "", u.split("?")[0])
     return "" if u.startswith("http") or re.search(r"logo|\.svg|locator|_map[_.]", u, re.I) else u
 
+def coordinates(titles):
+    j = get(WP, {"action": "query", "format": "json", "formatversion": 2, "prop": "coordinates", "titles": "|".join(titles), "colimit": 50, "redirects": 1})["query"]
+    names = {r["to"]: r["from"] for r in j.get("redirects", [])}
+    return {p["title"]: [names.get(p["title"], p["title"]), round(p["coordinates"][0]["lat"], 4), round(p["coordinates"][0]["lon"], 4)]
+            for p in j["pages"] if p.get("coordinates")}
+
+# Well-known places whose Wikidata class is too unusual to query for (tools/extra-sights.json, title -> kind).
+wanted = json.load(open(__file__.replace("build-sights.py", "extra-sights.json")))
+extra = {t: [wanted[asked], lat, lon] for t, (asked, lat, lon) in run(coordinates, chunks(sorted(wanted), 50)).items()}
+log(len(extra), "of", len(wanted), "hand-listed places found")
+EXTRA_ONLY = "--extra" in sys.argv   # add the hand-listed places to an existing file, which takes a minute instead of an hour
+
+found = {}
+if not EXTRA_ONLY:
+    for label, kind in KINDS:
+        # Several items can share a label ("fort", "canyon"); use the one that has the most US places.
+        qid, us = None, (None, [])
+        for hit in resolve(label):
+            got = places(hit, COUNTRIES["US"])
+            if qid is None or len(got[1]) > len(us[1]): qid, us = hit, got
+        if not qid:
+            log("UNRESOLVED", label); continue
+        for cc, cq in COUNTRIES.items():
+            path, rows = us if cc == "US" else places(qid, cq)
+            new = 0
+            for t, c in rows:
+                m = re.match(r"Point\(([-\d.]+) ([-\d.]+)\)", c)
+                if m and t not in found:
+                    found[t] = [kind, round(float(m[2]), 4), round(float(m[1]), 4)]; new += 1
+            log(f"{label} {qid} {cc}{'' if path else ' (direct only)'}: {len(rows)} places, {new} new")
+found.update(extra)
+log(len(found), "places before ranking")
+
+V = run(views, chunks(sorted(found), 50))
+# Keep the best 14 per half-degree cell (about 35 x 25 miles), so empty country keeps its few sights.
+cells = {}
+for t, (kind, lat, lon) in found.items():
+    if V.get(t, 0) >= 60: cells.setdefault((int(lat * 2 // 1), int(lon * 2 // 1)), []).append(t)
+keep = sorted(set(extra) | set(t for ts in cells.values() for t in sorted(ts, key=lambda t: -V[t])[:14]))
+log(len(keep), "kept after ranking")
+Dt = run(details, chunks(keep, 20))
+
 rows = []
 for t in keep:
     ex, th = Dt.get(t, ["", ""])
     kind, lat, lon = found[t]
     if kind == "Rock formation" and (re.search(r"([Ff]ormation|Group|Shale|Sandstone|Limestone|Member|Supergroup|Tuff|Chalk|Gneiss|Suite|Basin|arc|belt)( \(.*\))?$", t)
             or re.search(r"geologic(al)? unit|stratigraph", ex)): continue  # geology, not a place to visit
-    if kind not in STILL_WORTH_IT and GONE.search(blurb(ex)): continue
+    if t not in extra and kind not in STILL_WORTH_IT and GONE.search(blurb(ex)): continue
     rows.append([t, kind, lat, lon, V[t], blurb(ex), picture(th)])
+if EXTRA_ONLY:
+    rows = sorted([r for r in json.load(open(sys.argv[1])) if r[0] not in extra] + rows)
 json.dump(rows, open(sys.argv[1], "w"), separators=(",", ":"), ensure_ascii=False)
 log(sum(1 for r in rows if r[5]), "with a blurb,", sum(1 for r in rows if r[6]), "with a picture")
 open(sys.argv[2], "w").write("\n".join(LOG) + "\n")

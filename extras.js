@@ -119,6 +119,19 @@
       .sort(function (a, b) { return a.idx - b.idx; });
   }
 
+  var DETOUR_KM = 60, FAMOUS = 6000, FAMOUS_PARK = 2500;   // about 37 miles; monthly page views in winter
+  var BIG_KINDS = ['National park', 'National monument', 'Memorial', 'Canyon', 'Crater', 'Dunes', 'Waterfall', 'Cave', 'State park', 'Roadside oddity', 'Natural arch', 'Historic site', 'Battlefield'];
+
+  // Famous outdoor places too far off the road for a quick stop but worth knowing about, best first.
+  function bigDetours(rows, coords) {
+    var by = {}, big = rows.filter(function (r) { return r[4] >= (/^National/.test(r[1]) ? FAMOUS_PARK : FAMOUS) && BIG_KINDS.indexOf(r[1]) >= 0; });
+    big.forEach(function (r) { by[r[0] + ', '] = r; });
+    return R.townsNearRoute(big.map(function (r) { return [r[0], '', r[2], r[3], 0]; }), coords, DETOUR_KM)
+      .filter(function (t) { return t.offKm > MAX_SIGHT_KM; })
+      .map(function (t) { return sightFrom(by[t.name], t.idx, t.offKm); })
+      .sort(function (a, b) { return b.views - a.views; });
+  }
+
   // The best few sights for one day: popular, close to the road, spread over the drive and
   // varied. Skips the first 25 km of the trip (home turf). theme narrows the kinds.
   function pickSights(sights, plan, dayNo, theme, max) {
@@ -134,7 +147,7 @@
       pool.forEach(function (s) {
         var bin = Math.min(4, Math.floor((T[s.idx] - t0) / span * 5));
         var score = Math.log(s.views + 10) - s.offKm * 0.12 - (kinds[s.kind] || 0) * 0.9 - (bins[bin] || 0) * 1.1 +
-          (s.kind === 'Roadside oddity' ? 1.2 : 0) + (s.thumb ? 0.5 : 0) - (/^(Dam|Monument|Mountain pass)$/.test(s.kind) ? 0.8 : 0);
+          (s.kind === 'Roadside oddity' ? 1.2 : 0) + (s.thumb ? 1.5 : 0) - (/^(Dam|Monument|Mountain pass)$/.test(s.kind) ? 0.8 : 0);
         if (score > bestScore) { bestScore = score; best = s; best.bin = bin; }
       });
       picked.push(best);
@@ -298,7 +311,7 @@
   ];
 
   var api = { SURPRISES: SURPRISES, photoUrl: photoUrl, lodging: lodging, countStays: countStays, cleanLodging: cleanLodging, LODGING: LODGING, bookingUrl: bookingUrl, mapsSearch: mapsSearch, webUrl: webUrl,
-    sightsNearRoute: sightsNearRoute, pickSights: pickSights, THEMES: THEMES, detour: detour, sunset: sunset, daylight: daylight,
+    sightsNearRoute: sightsNearRoute, bigDetours: bigDetours, pickSights: pickSights, THEMES: THEMES, detour: detour, sunset: sunset, daylight: daylight,
     statesCrossed: statesCrossed, fuel: fuel, gpx: gpx, ics: ics, bingo: bingo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.RoadwardExtras = api;

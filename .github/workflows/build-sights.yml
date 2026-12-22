@@ -2,6 +2,9 @@ name: Build sights data
 
 on:
   workflow_dispatch:
+  push:
+    branches: [trip-fun]
+    paths: ['tools/extra-sights.json']
 
 permissions:
   contents: write
@@ -12,7 +15,7 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tools/build-sights.py sights-us.json tools/build-sights.log
+      - run: python3 tools/build-sights.py sights-us.json tools/build-sights.log ${{ github.event_name == 'push' && '--extra' || '' }}
       - name: Commit the data to this branch
         run: |
           git config user.name github-actions

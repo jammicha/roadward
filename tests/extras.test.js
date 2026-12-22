@@ -34,6 +34,10 @@ const plan = { T, stops: [{ lat: 40, lon: -101 }], days: [{ n: 1, from: { idx: 0
 assert.deepStrictEqual(X.pickSights(near, plan, 1, '', 6).map(s => s.title), ['Big Ball', 'Old Fort', 'State Park']);
 assert.deepStrictEqual(X.pickSights(near, plan, 1, 'history', 6).map(s => s.title), ['Old Fort']);
 
+// ---- famous places further out are offered separately, less-known ones are not
+assert.deepStrictEqual(X.bigDetours([['Famous Park', 'National park', 40.3, -100, 90000, '', ''], ['Quiet Park', 'State park', 40.3, -100, 300, '', ''],
+  ['Roadside Park', 'National park', 40.01, -100, 90000, '', '']], coords).map(s => s.title), ['Famous Park']);
+
 // ---- sunset against published times (Open-Meteo: Cheyenne Dec 22, 2026 is 4:34 PM MST = 23:34 UTC)
 assert.ok(Math.abs(X.sunset('2026-12-22', 41.11, -104.81) - Date.parse('2026-12-22T23:34:00Z')) < 3 * 60000);
 assert.strictEqual(X.sunset('2026-06-21', 71.3, -156.8), null);
