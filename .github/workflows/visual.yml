@@ -1,0 +1,32 @@
+name: Visual check
+on: { push: { branches: [visual-check] } }
+permissions: { contents: write }
+jobs:
+  shot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          npm i --no-save playwright@1.56 http-server >/dev/null && npx playwright install chromium >/dev/null
+          npx http-server -p 8080 -s & sleep 2
+          cat > shot.mjs <<'J'
+          import { chromium } from 'playwright';
+          const b = await chromium.launch(); import fs from 'fs'; fs.mkdirSync('shots', { recursive: true }); const log = [];
+          for (const [n, w, u] of [['desk', 1100, 'plan.html?from=Denver,+CO&to=Rapid+City,+SD&date=2026-12-27&hours=5'], ['phone', 390, 'plan.html?from=Las+Vegas,+NV&to=Moab,+UT&date=2026-12-28&hours=5']]) {
+            const p = await b.newPage({ viewport: { width: w, height: 900 } });
+            p.on('console', m => m.type() === 'error' && log.push(n + ' ' + m.text())); p.on('pageerror', e => log.push(n + ' ' + e.message));
+            p.on('requestfailed', r => log.push(n + ' failed ' + r.url())); const t = Date.now();
+            await p.goto('http://localhost:8080/' + u);
+            await p.waitForFunction(() => document.querySelector('.day') && !/Looking for/.test(document.getElementById('out').textContent), null, { timeout: 90000 });
+            log.push(n + ' ready in ' + (Date.now() - t) + ' ms');
+            for (let y = 0; y < 7000; y += 500) { await p.mouse.wheel(0, 500); await p.waitForTimeout(250); }
+            await p.waitForTimeout(3000);
+            log.push(n + ' photos ' + await p.$$eval('.sight img', x => x.map(i => i.naturalWidth).join(',')));
+            await p.screenshot({ path: 'shots/' + n + '.jpg', type: 'jpeg', quality: 70, fullPage: true });
+          }
+          fs.writeFileSync('shots/log.txt', log.join('\n')); await b.close();
+          J
+          node shot.mjs
+          git config user.name github-actions; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add shots; git commit -m shots; git push
