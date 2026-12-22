@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Austin to Marfa in two drives: 429.4 mi total, overnight Ozona TX (226.7 mi / ~4 h 05), then Fort Davis National Historic Site and the last 28.5 mi to Marfa. Undated plan with sourced drive times.">
+<meta name="description" content="Austin to Marfa in two drives: about 459 mi driven total (~430 mi corridor plus a Fort Davis side trip), overnight Ozona TX (226.7 mi / ~4 h 05), then Fort Davis National Historic Site and the last 28.5 mi to Marfa. Undated plan with sourced drive times.">
 <title>Austin → Marfa in two drives (any weekend) · overnight Ozona, via Fort Davis</title>
 <link rel="canonical" href="https://jammicha.github.io/roadward/austin-to-marfa.html">
 <style>
@@ -29,7 +29,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Roadward">
 <meta property="og:title" content="Austin → Marfa in two drives (any weekend) · overnight Ozona, via Fort Davis">
-<meta property="og:description" content="Austin to Marfa in two drives: 429.4 mi total, overnight Ozona TX (226.7 mi / ~4 h 05), then Fort Davis National Historic Site and the last 28.5 mi to Marfa. Undated plan with sourced drive times.">
+<meta property="og:description" content="Austin to Marfa in two drives: about 459 mi driven total (~430 mi corridor plus a Fort Davis side trip), overnight Ozona TX (226.7 mi / ~4 h 05), then Fort Davis National Historic Site and the last 28.5 mi to Marfa. Undated plan with sourced drive times.">
 <meta property="og:url" content="https://jammicha.github.io/roadward/austin-to-marfa.html">
 <meta name="twitter:card" content="summary">
 <style id="rw-shared">
@@ -63,20 +63,29 @@
 <a href="denver-to-santa-fe.html">Denver → Santa Fe (2 days)</a>
 </nav>
 
-<div class="stamp-all">Drive legs and the overnight town come from our route splitter on OSRM data; weather from Open-Meteo, hours from nps.gov. All fetched 2026-12-22. Recheck weather and roads the morning you drive.</div>
+<div class="stamp-all">Drive legs and the overnight town come from our route splitter on OSRM data; weather from Open-Meteo, hours from nps.gov and the museum's own site. Fetched 2026-12-16 and 2026-12-22 — each claim's fetch date is marked inline. Recheck weather and roads the morning you drive.</div>
 
 <h1>Austin → Marfa in two drives</h1>
 <p class="sub">Overnight in Ozona, then cross the Davis Mountains into Marfa the next day, with a stop at Fort Davis National Historic Site. Any weekend works — this plan is deliberately undated.</p>
 <span class="prov">DATE LABEL: none on purpose — any weekend works. The one exception window: Fort Davis National Historic Site is closed Thanksgiving Day, Christmas Day, New Year's Day and Martin Luther King Jr. Day, so avoid those four weekends.</span>
 
-<p>The whole Austin → Marfa corridor is about <strong>430 miles</strong>, so most people drive it in one long day. Splitting it makes the second half actually usable, at the cost of about 459 mi driven in total instead of 430 — the overnight town sits on a detour through Fort Davis. You still cross the Davis Mountains with daylight to spare instead of arriving at dusk on two-lane highway behind ranch traffic. Below, every number came from a public API or an official page on <strong>2026-12-16</strong>.</p>
+<p>The whole Austin → Marfa corridor is about <strong>430 miles</strong>, so most people drive it in one long day. Splitting it at Ozona adds no distance — 226.7 mi + 202.9 mi direct is about 429.6 mi — so the extra ~29 mi and ~46 min (about 459 mi driven in total) come entirely from Day 2's detour to Fort Davis National Historic Site, which you choose to make or skip. You still cross the Davis Mountains with daylight to spare instead of arriving at dusk on two-lane highway behind ranch traffic. Below, every number came from a public API or an official page, with the fetch date marked inline.</p>
 
 <h2>At a glance</h2>
 <table class="glance"><tr><th>Day</th><th>Drive</th><th>Miles</th><th>Time</th><th>Night</th></tr><tr><td>Day 1</td><td>Austin → Ozona</td><td>227</td><td>~4 h</td><td>Ozona</td></tr><tr><td>Day 2</td><td>Ozona → Fort Davis NHS → Marfa</td><td>232</td><td>~4¼ h</td><td>Marfa</td></tr></table>
-<h2>How this plan was made (and how to redo it)</h2>
-<p>The legs and the choice of Ozona as the overnight town were produced by our own open-source route splitter, not typed in by hand. It fetches a live driving route from OSRM, walks the returned turns, splits them into two roughly equal days, then names each stop from an offline gazetteer of US towns (with Nominatim and Photon as fallbacks):</p>
-<div class="leg">python3 tools/daysplit.py --from "Austin, TX" --to "Marfa, TX" 2<br><br>total 429.4 mi · Day 1 ends at Ozona, Texas (mile 227) · Day 2 to Marfa, Texas</div>
-<p class="src">That is the honest limit of the tool: it picks a town on the route near a sensible split point and tells you what it measured. It does not know which motel is good, whether the kitchen is open at 10pm, or whether your day should start at 6am instead of 8. Those parts below are fetched facts plus plainly-labelled judgement.</p>
+<h3>Where to sleep and eat in Ozona — names verified today, rates and hours unverified</h3>
+<ul>
+<li><span class="src">Sleep:</span> <a href="https://www.google.com/maps/search/?api=1&amp;query=Quality+Inn%2C+1307+Avenue+A%2C+Ozona%2C+TX+76943">Quality Inn, 1307 Avenue A</a> or <a href="https://www.google.com/maps/search/?api=1&amp;query=Holiday+Inn+Express+%26Suites%2C+1308+Avenue+E%2C+Ozona%2C+TX+76943">Holiday Inn Express &amp; Suites, 1308 Avenue E</a>; budget fallbacks are <a href="https://www.google.com/maps/search/?api=1&amp;query=Travelodge%2C+8+11th+Street%2C+Ozona%2C+TX+76943">Travelodge, 8 11th Street</a> and America's Best Value Inn, 820 11th Street.</li>
+<li><span class="src">Eat:</span> <a href="https://www.google.com/maps/search/?api=1&amp;query=The+Cafe+Next+Door%2C+502+14th+Street%2C+Ozona%2C+TX+76943">The Cafe Next Door, 502 14th Street</a>, <a href="https://www.google.com/maps/search/?api=1&amp;query=El+Chatos%2C+1201+15th+Street%2C+Ozona%2C+TX+76943">El Chatos, 1201 15th Street</a>, and <a href="https://www.google.com/maps/search/?api=1&amp;query=Sonic%2C+704+14th+Street%2C+Ozona%2C+TX+76943">Sonic, 704 14th Street</a> — the only venue here whose hours we could check: <strong>Mo–Sa 07:00–22:00, Su 09:00–21:00</strong> (tag fetched 2026-12-22; confirm anyway).</li>
+<span class="prov">All names and addresses from a Nominatim search for Ozona, TX, fetched 2026-12-22; Sonic hours from an Overpass query of fast-food amenities in town the same day. Rates, availability and every other venue's hours are unverified — confirm before booking or driving.</span>
+</ul>
+
+<h3>Where to sleep and eat in Marfa — names verified today, hours unverified</h3>
+<ul>
+<li><span class="src">Sleep:</span> <a href="https://www.google.com/maps/search/?api=1&amp;query=Hotel+El+Paisano%2C+207+West+Texas+Street%2C+Marfa%2C+TX+79843">Hotel El Paisano, 207 West Texas Street</a>, <a href="https://www.google.com/maps/search/?api=1&amp;query=Hotel+Saint+George%2C+105+South+Highland+Street%2C+Marfa%2C+TX+79843">Hotel Saint George, 105 South Highland Street</a>, and The Lincoln Marfa on West Lincoln Street (no street number in our data — search it by name).</li>
+<li><span class="src">Eat:</span> <a href="https://www.google.com/maps/search/?api=1&amp;query=Margaret%27s+in+Marfa%2C+West+Oak+Street%2C+Marfa%2C+TX+79843">Margaret's in Marfa</a> on West Oak Street, <a href="https://www.google.com/maps/search/?api=1&amp;query=Restaurant+Cochineal%2C+107+West+San+Antonio+Street%2C+Marfa%2C+TX+79843">Restaurant Cochineal, 107 West San Antonio Street</a>, and Jett's Grill, which our data places at the same address as Hotel El Paisano (207 West Texas Street).</li>
+<span class="prov">Names and addresses from a Nominatim search for Marfa, TX, fetched 2026-12-22. No opening hours or rates verified for any venue — check each one's own site or call ahead.</span>
+</ul>
 
 <h2>Day 1: Austin → Ozona</h2>
 <div class="leg">
@@ -84,6 +93,20 @@ LEG 1 — Austin, Texas → Ozona, Texas<br>
 Drive ~245 min (4 h 05) / 226.7 mi<br>
 <span class="prov">OSRM router.project-osrm.org /route/v1/driving from Austin −97.7431,30.2672 to Ozona −101.14518,30.70741, fetched 2026-12-16. Query: <a href="https://router.project-osrm.org/route/v1/driving/-97.743100,30.267200;-101.145180,30.707410?overview=false&amp;steps=true">router.project-osrm.org/route/v1/driving/-97.7431,30.2672;-101.14518,30.70741</a></span>
 </div>
+
+<h3>Optional stop: National Museum of the Pacific War, Fredericksburg</h3>
+<p>Fredericksburg is about 1¼ hours west of Austin on US-290, and the split adds almost nothing to the drive: Austin → Fredericksburg 77.5 mi / 97 min, then Fredericksburg → Ozona 149.5 mi / 150 min — 227.0 mi total versus 226.7 mi direct. The museum's own hours page says you should allow 4 hours or more inside, so plan to leave Austin early if you want both stops in one day.</p>
+<div class="leg">
+MUSEUM STOP — Austin → National Museum of the Pacific War → Ozona<br>
+Austin → museum 97 min / 77.5 mi · museum → Ozona 150 min / 149.5 mi · total 247 min / 227.0 mi<br>
+<span class="prov">OSRM queries fetched 2026-12-22 from Austin −97.7431,30.2672 via museum −98.8653,30.2719 to Ozona −101.14518,30.70741. Query: <a href="https://router.project-osrm.org/route/v1/driving/-97.743100,30.267200;-98.865300,30.271900?overview=false">Austin → museum</a> and <a href="https://router.project-osrm.org/route/v1/driving/-98.865300,30.271900;-101.145180,30.707410?overview=false">museum → Ozona</a>.</span>
+</div>
+<ul>
+<li><span class="src">Hours, from the museum itself:</span> open daily except Tuesday, 9:00 a.m. – 5:00 p.m. Central Time. The Pacific Combat Zone closes at 3:00 p.m.; the Memorial Courtyard and Japanese Garden of Peace are free and open until 5:00 p.m. any day.
+<span class="prov">Museum official site "Tickets", fetched 2026-12-22: <a href="https://www.pacificwarmuseum.org/visit/ticket-prices">pacificwarmuseum.org/visit/ticket-prices</a>.</span></li>
+<li><span class="src">Admission:</span> $26 adult general admission; senior (65+) $20, military $18, student with ID (10–17 or college) $12, children 9 and under free. Buy online for your exact date — drop-ins are accepted only as capacity allows, and guests arriving after 3:00 p.m. should expect a shorter visit.
+<span class="prov">Same page as above.</span></li>
+</ul>
 
 <div class="wx">
 WEATHER — OZONA, TEXAS. This plan is deliberately undated; check the live forecast the week you go.<br>
@@ -95,19 +118,11 @@ Example from a model run fetched 2026-12-16 (it will drift — treat as typical 
 
 <h3>Why Ozona is the overnight</h3>
 <ul>
-<li><span class="src">It is a real town with services, and it sits where the route needs you to stop.</span> Ozona is the county seat of Crockett County.
+<li><span class="src">Sourced fact:</span> Ozona is the county seat of Crockett County.
 <span class="prov">Wikipedia article "Ozona, Texas", fetched 2026-12-16: <a href="https://en.wikipedia.org/wiki/Ozona,_Texas">en.wikipedia.org/wiki/Ozona,_Texas</a>.</span></li>
 <li><span class="src">It is the split point our route data produced, and the distances check out.</span> Ozona is 226.7 mi / ~4 h 05 from Austin and still 202.9 mi / ~3 h 27 short of Marfa — so neither day is a slog.
 <span class="prov">OSRM, both queries fetched 2026-12-16: leg 1 above; Ozona → Marfa <a href="https://router.project-osrm.org/route/v1/driving/-101.145180,30.707410;-104.026300,30.308700?overview=false&amp;steps=true">router.project-osrm.org/.../−101.14518,30.70741;−104.0263,30.3087</a></span></li>
-<li><span class="src">No bed is promised here.</span> Ozona is small; book before you leave and have a fallback in Sonora or Fort Stockton if the town is full.
-<span class="prov">Undated search link (built 2026-12-16) — pick your own dates on the site: <a href="https://www.booking.com/searchresults.html?ss=Ozona%2C+Texas">booking.com search results for Ozona, Texas</a> (this link answers HTTP 202 to a plain script rather than 200 — it works in a browser).</span></li>
-</ul>
-
-<h3>Where to sleep and eat in Ozona — names verified today, rates and hours unverified</h3>
-<ul>
-<li><span class="src">Sleep:</span> <a href="https://www.google.com/maps/search/?api=1&amp;query=Quality+Inn%2C+1307+Avenue+A%2C+Ozona%2C+TX+76943">Quality Inn, 1307 Avenue A</a> or <a href="https://www.google.com/maps/search/?api=1&amp;query=Holiday+Inn+Express+%26Suites%2C+1308+Avenue+E%2C+Ozona%2C+TX+76943">Holiday Inn Express &amp; Suites, 1308 Avenue E</a>; budget fallbacks are <a href="https://www.google.com/maps/search/?api=1&amp;query=Travelodge%2C+8+11th+Street%2C+Ozona%2C+TX+76943">Travelodge, 8 11th Street</a> and America's Best Value Inn, 820 11th Street.</li>
-<li><span class="src">Eat:</span> <a href="https://www.google.com/maps/search/?api=1&amp;query=The+Cafe+Next+Door%2C+502+14th+Street%2C+Ozona%2C+TX+76943">The Cafe Next Door, 502 14th Street</a>, <a href="https://www.google.com/maps/search/?api=1&amp;query=El+Chatos%2C+1201+15th+Street%2C+Ozona%2C+TX+76943">El Chatos, 1201 15th Street</a>, and <a href="https://www.google.com/maps/search/?api=1&amp;query=Sonic%2C+704+14th+Street%2C+Ozona%2C+TX+76943">Sonic, 704 14th Street</a> — the only venue here whose hours we could check: <strong>Mo–Sa 07:00–22:00, Su 09:00–21:00</strong> (tag fetched 2026-12-22; confirm anyway).</li>
-<span class="prov">All names and addresses from a Nominatim search for Ozona, TX, fetched 2026-12-22; Sonic hours from an Overpass query of fast-food amenities in town the same day. Rates, availability and every other venue's hours are unverified — confirm before booking or driving.</span>
+<li><span class="src">No bed is promised here.</span> Ozona is small; book before you leave and have a fallback in Sonora or Fort Stockton if the town is full. Rates and availability are unverified — check the named motels in the Ozona list above, or call them, before you drive.</li>
 </ul>
 
 <h2>Day 2: Ozona → Fort Davis → Marfa</h2>
@@ -147,12 +162,10 @@ Drive ~43 min / 28.5 mi<br>
 <span class="prov">Wikivoyage article "Marfa", fetched 2026-12-16: <a href="https://en.wikivoyage.org/wiki/Marfa">en.wikivoyage.org/wiki/Marfa</a></span></p>
 <p><strong>What we did not verify, so we are not claiming it:</strong> individual gallery and museum opening hours for the day you visit. We fetched the town's travel guide but stopped short of checking each venue against its own site, so treat any "open daily" claim you read elsewhere as unconfirmed until you check.</p>
 
-<h3>Where to sleep and eat in Marfa — names verified today, hours unverified</h3>
-<ul>
-<li><span class="src">Sleep:</span> <a href="https://www.google.com/maps/search/?api=1&amp;query=Hotel+El+Paisano%2C+207+West+Texas+Street%2C+Marfa%2C+TX+79843">Hotel El Paisano, 207 West Texas Street</a>, <a href="https://www.google.com/maps/search/?api=1&amp;query=Hotel+Saint+George%2C+105+South+Highland+Street%2C+Marfa%2C+TX+79843">Hotel Saint George, 105 South Highland Street</a>, and The Lincoln Marfa on West Lincoln Street (no street number in our data — search it by name).</li>
-<li><span class="src">Eat:</span> <a href="https://www.google.com/maps/search/?api=1&amp;query=Margaret%27s+in+Marfa%2C+West+Oak+Street%2C+Marfa%2C+TX+79843">Margaret's in Marfa</a> on West Oak Street, <a href="https://www.google.com/maps/search/?api=1&amp;query=Restaurant+Cochineal%2C+107+West+San+Antonio+Street%2C+Marfa%2C+TX+79843">Restaurant Cochineal, 107 West San Antonio Street</a>, and Jett's Grill, which our data places at the same address as Hotel El Paisano (207 West Texas Street).</li>
-<span class="prov">Names and addresses from a Nominatim search for Marfa, TX, fetched 2026-12-22. No opening hours or rates verified for any venue — check each one's own site or call ahead.</span>
-</ul>
+<h2>How this plan was made (and how to redo it)</h2>
+<p>The legs and the choice of Ozona as the overnight town were produced by our own open-source route splitter, not typed in by hand. It fetches a live driving route from OSRM, walks the returned turns, splits them into two roughly equal days, then names each stop from an offline gazetteer of US towns (with Nominatim and Photon as fallbacks):</p>
+<div class="leg">python3 tools/daysplit.py --from "Austin, TX" --to "Marfa, TX" 2<br><br>total 429.4 mi · Day 1 ends at Ozona, Texas (mile 227) · Day 2 to Marfa, Texas</div>
+<p class="src">That is the honest limit of the tool: it picks a town on the route near a sensible split point and tells you what it measured. It does not know which motel is good, whether the kitchen is open at 10pm, or whether your day should start at 6am instead of 8. Those parts above are fetched facts plus plainly-labelled judgement.</p>
 
 <h2>Route checks before you go</h2>
 <ul>
@@ -163,8 +176,8 @@ Drive ~43 min / 28.5 mi<br>
 
 <footer>
 <p>Want a plan for your own route? <a href="https://github.com/jammicha/roadward/issues/new?template=route-request.md">Request a route</a>.</p>
-<p><strong>Sources used on this page:</strong> OSRM public routing API for every distance and drive time (detour queries added 2026-12-22); Open-Meteo daily forecast for Ozona weather; NPS.gov official hours-and-fees page for Fort Davis National Historic Site; Wikipedia "Ozona, Texas" for the 2020 census population and Wikipedia "Balmorhea State Park" for park facts; Wikivoyage "Marfa" for town size and road junctions; Nominatim and Overpass for the lodging and dining names above. Route splitting and stop naming: our own <code>tools/daysplit.py</code>, which is offline-testable and free to re-run. Fetch dates are marked inline with each claim.</p>
-<p><strong>Known weak points, stated plainly:</strong> (1) the census API now requires a key, so the Ozona population is quoted from Wikipedia's citation rather than queried by us; (2) no bed availability or rate is promised for any town — the listed motels and restaurants have unverified hours and rates, only undated search links; (3) Marfa venue hours are unverified; (4) weather is one model run and will drift. If any of those matter to you, they are the four things to check yourself before you go.</p>
+<p><strong>Sources used on this page:</strong> OSRM public routing API for every distance and drive time (detour queries added 2026-12-22); Open-Meteo daily forecast for Ozona weather; NPS.gov official hours-and-fees page for Fort Davis National Historic Site; pacificwarmuseum.org for the Fredericksburg museum's hours and admission; Wikipedia "Ozona, Texas" for the county-seat fact and Wikipedia "Balmorhea State Park" for park facts; Wikivoyage "Marfa" for town size and road junctions; Nominatim and Overpass for the lodging and dining names above. Route splitting and stop naming: our own <code>tools/daysplit.py</code>, which is offline-testable and free to re-run. Fetch dates are marked inline with each claim.</p>
+<p><strong>Known weak points, stated plainly:</strong> (1) no bed availability or rate is promised for any town — the listed motels and restaurants have unverified hours and rates; (2) Marfa venue hours are unverified; (3) weather is one model run and will drift. If any of those matter to you, they are the three things to check yourself before you go.</p>
 <p>Roadward · free, no signup · <a href="index.html">back to all trip plans</a></p>
 </footer>
 
