@@ -23,7 +23,7 @@ KINDS = [
     ("National Memorial of the United States", "Memorial"),
     ("ghost town", "Ghost town"), ("battlefield", "Battlefield"), ("fort", "Fort"),
     ("waterfall", "Waterfall"), ("natural arch", "Natural arch"), ("show cave", "Cave"), ("cave", "Cave"),
-    ("canyon", "Canyon"), ("hot spring", "Hot spring"), ("impact crater", "Crater"), ("dune", "Dunes"),
+    ("canyon", "Canyon"), ("gorge", "Canyon"), ("hot spring", "Hot spring"), ("impact crater", "Crater"), ("dune", "Dunes"),
     ("rock formation", "Rock formation"), ("mountain pass", "Mountain pass"),
     ("lighthouse", "Lighthouse"), ("covered bridge", "Covered bridge"), ("observation tower", "Lookout"),
     ("amusement park", "Amusement park"), ("water park", "Water park"), ("zoo", "Zoo"),
@@ -54,7 +54,7 @@ def get(url, params, tries=8):
 def resolve(label):
     res = get(WD, {"action": "wbsearchentities", "search": label, "language": "en", "type": "item", "limit": 10, "format": "json"})["search"]
     hits = [r["id"] for r in res if r.get("label", "").lower() == label.lower() or r.get("match", {}).get("text", "").lower() == label.lower()]
-    return hits[0] if hits else None
+    return hits[:4]
 
 def places(qid, country):
     q = """SELECT ?t (SAMPLE(?c) AS ?coord) WHERE { ?i wdt:P31%s wd:%s; wdt:P17 wd:%s; wdt:P625 ?c .
@@ -70,11 +70,15 @@ def places(qid, country):
 
 found = {}
 for label, kind in KINDS:
-    qid = resolve(label)
+    # Several items can share a label ("fort", "canyon"); use the one that has the most US places.
+    qid, us = None, (None, [])
+    for hit in resolve(label):
+        got = places(hit, COUNTRIES["US"])
+        if qid is None or len(got[1]) > len(us[1]): qid, us = hit, got
     if not qid:
         log("UNRESOLVED", label); continue
     for cc, cq in COUNTRIES.items():
-        path, rows = places(qid, cq)
+        path, rows = us if cc == "US" else places(qid, cq)
         new = 0
         for t, c in rows:
             m = re.match(r"Point\(([-\d.]+) ([-\d.]+)\)", c)
