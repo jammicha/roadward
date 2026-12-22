@@ -4,7 +4,7 @@ Runs in GitHub Actions (.github/workflows/build-sights.yml), needs network, no p
 Output rows: [title, kind, lat, lon, monthly views, blurb, thumbnail]
   title      English Wikipedia article title (the link is https://en.wikipedia.org/wiki/<title>)
   views      average monthly page views over the last 60 days, used only to rank sights
-  thumbnail  path under https://upload.wikimedia.org/wikipedia/ or ""
+  thumbnail  path under https://thumb.wikimedia.org/wikipedia/ (or upload.wikimedia.org when it has no /thumb/), or ""
 Licence: Wikidata is CC0; blurbs are from Wikipedia, CC BY-SA 4.0; images are linked, not copied.
 Usage: python3 tools/build-sights.py sights-us.json build-sights.log
 """
@@ -138,6 +138,10 @@ def blurb(s):
 STILL_WORTH_IT = {"Ghost town", "Fort", "Battlefield", "Historic site", "Memorial", "Monument", "Museum ship"}
 GONE = re.compile(r"^[^.]{0,120}?\b(was|were) (a|an|the|one|two|once)\b|\b(defunct|demolished|permanently closed|now closed|proposed|under construction|private residence)\b", re.S)
 
+def picture(u):
+    u = re.sub(r"^https://(thumb|upload)\.wikimedia\.org/wikipedia/", "", u.split("?")[0])
+    return "" if u.startswith("http") or re.search(r"logo|\.svg|locator|_map[_.]", u, re.I) else u
+
 rows = []
 for t in keep:
     ex, th = Dt.get(t, ["", ""])
@@ -145,7 +149,7 @@ for t in keep:
     if kind == "Rock formation" and (re.search(r"([Ff]ormation|Group|Shale|Sandstone|Limestone|Member|Supergroup|Tuff|Chalk|Gneiss|Suite|Basin|arc|belt)( \(.*\))?$", t)
             or re.search(r"geologic(al)? unit|stratigraph", ex)): continue  # geology, not a place to visit
     if kind not in STILL_WORTH_IT and GONE.search(blurb(ex)): continue
-    rows.append([t, kind, lat, lon, V[t], blurb(ex), th.replace("https://upload.wikimedia.org/wikipedia/", "")])
+    rows.append([t, kind, lat, lon, V[t], blurb(ex), picture(th)])
 json.dump(rows, open(sys.argv[1], "w"), separators=(",", ":"), ensure_ascii=False)
 log(sum(1 for r in rows if r[5]), "with a blurb,", sum(1 for r in rows if r[6]), "with a picture")
 open(sys.argv[2], "w").write("\n".join(LOG) + "\n")

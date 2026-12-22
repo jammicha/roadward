@@ -43,11 +43,14 @@ global.fetch = (u, o = {}) => realFetch(u, { ...o, headers: { ...(o.headers || {
     } catch (e) { failures++; console.error(`FAIL ${from} -> ${to}: ${e.message}`); }
   }
   if (process.env.CI) {  // photos are linked straight from Wikimedia, so make sure those links work
-    const some = SIGHTS.filter(r => r[6]).filter((r, i, all) => i % Math.floor(all.length / 12) === 0);
+    const some = SIGHTS.filter(r => r[6]).filter((r, i, all) => i % Math.floor(all.length / 6) === 0);
     for (const r of some) {
-      const res = await fetch('https://upload.wikimedia.org/wikipedia/' + r[6]);
-      if (!res.ok || !/^image\//.test(res.headers.get('content-type'))) { failures++; console.error(`FAIL photo for ${r[0]}: HTTP ${res.status}`); }
-      await new Promise(ok => setTimeout(ok, 500));
+      let res;
+      for (let i = 0; i < 4 && (!res || res.status === 429); i++) {
+        await new Promise(ok => setTimeout(ok, 2000 + 8000 * i));
+        res = await fetch(X.photoUrl(r[6]));
+      }
+      if (!res.ok || !/^image\//.test(res.headers.get('content-type'))) { failures++; console.error(`FAIL photo for ${r[0]}: HTTP ${res.status} ${X.photoUrl(r[6])}`); }
     }
     console.log(`\nchecked ${some.length} photos`);
   }

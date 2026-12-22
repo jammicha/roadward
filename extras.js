@@ -5,7 +5,7 @@
   'use strict';
 
   var R = typeof module !== 'undefined' && module.exports ? require('./planner.js') : root.Roadward;
-  var IMG = 'https://upload.wikimedia.org/wikipedia/';
+  function photoUrl(path) { return 'https://' + (path.indexOf('/thumb/') > 0 ? 'thumb' : 'upload') + '.wikimedia.org/wikipedia/' + path; }
 
   // ---------- places to stay ----------
 
@@ -106,7 +106,7 @@
 
   function sightFrom(row, idx, offKm) {
     return { title: row[0], name: row[0].replace(/ \([^()\d]*\)$/, ''), kind: row[1], lat: row[2], lon: row[3], views: row[4], blurb: row[5],
-             thumb: row[6] ? IMG + row[6] : null, url: 'https://en.wikipedia.org/wiki/' + encodeURIComponent(row[0].replace(/ /g, '_')), idx: idx, offKm: offKm };
+             thumb: row[6] ? photoUrl(row[6]) : null, url: 'https://en.wikipedia.org/wiki/' + encodeURIComponent(row[0].replace(/ /g, '_')), idx: idx, offKm: offKm };
   }
 
   // All sights close to the route, in driving order.
@@ -297,7 +297,7 @@
     ['Boston, MA', 'Bar Harbor, ME', 4], ['Minneapolis, MN', 'Bozeman, MT', 7], ['Dallas, TX', 'Marfa, TX', 5]
   ];
 
-  var api = { SURPRISES: SURPRISES, lodging: lodging, countStays: countStays, cleanLodging: cleanLodging, LODGING: LODGING, bookingUrl: bookingUrl, mapsSearch: mapsSearch, webUrl: webUrl,
+  var api = { SURPRISES: SURPRISES, photoUrl: photoUrl, lodging: lodging, countStays: countStays, cleanLodging: cleanLodging, LODGING: LODGING, bookingUrl: bookingUrl, mapsSearch: mapsSearch, webUrl: webUrl,
     sightsNearRoute: sightsNearRoute, pickSights: pickSights, THEMES: THEMES, detour: detour, sunset: sunset, daylight: daylight,
     statesCrossed: statesCrossed, fuel: fuel, gpx: gpx, ics: ics, bingo: bingo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
