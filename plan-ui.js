@@ -60,6 +60,9 @@
       '<div class="actions noprint"><button id="share" class="primary" type="button">Share this trip</button>' +
       '<button id="ics" type="button">Add to calendar</button><button id="gpx" type="button">Download GPX</button><button id="print" type="button">Print</button></div></div>';
     if (p.warnings.length) h += '<div class="warn"><strong>Check before you rely on this:</strong><ul>' + p.warnings.map(function (x) { return '<li>' + e(x) + '</li>'; }).join('') + '</ul></div>';
+    var roads = X.roadLinks(states);
+    h += '<p class="states"><strong>Check for closed roads.</strong> Our routes don’t know about closures, so look before you leave' +
+      (roads.length ? ': ' + roads.map(function (r) { return '<a href="' + e(r.url) + '">' + e(r.state) + '</a>'; }).join(', ') : '') + '.</p>';
     h += '<div id="map"></div>';
     h += '<div class="filters noprint" role="group" aria-label="Kinds of sights"><span>Show me</span>' +
       [['', 'A bit of everything'], ['quirky', 'Quirky'], ['nature', 'Nature'], ['history', 'History'], ['family', 'For kids']].map(function (t) {
