@@ -56,6 +56,8 @@ assert.deepStrictEqual(X.statesCrossed(line([-101.7, 41.12], [-102.3, 41.08], [-
 assert.deepStrictEqual(X.statesCrossed(line([-90.08, 30.0], [-89.3, 30.38], [-88.1, 30.66]), OUT), ['LA', 'MS', 'AL']);
 assert.strictEqual(Object.keys(OUT).length >= 62, true);
 
+assert.deepStrictEqual(X.roadLinks(['AZ', 'BC']), [{ state: 'AZ', url: 'https://www.fhwa.dot.gov/trafficinfo/az.htm' }]);
+
 // ---- fuel, calendar, GPX, bingo
 assert.ok(Math.abs(X.fuel(1609.344 * 280, 28, 3.5).cost - 35) < 1e-6);
 const day = { n: 1, date: '2026-12-31', from: { name: 'A, KS' }, to: { name: 'B, CO', lat: 1, lon: 2 }, distance: 1609344, duration: 3600 };

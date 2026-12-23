@@ -246,6 +246,14 @@
     return out;
   }
 
+  // Each US state's page of official road-condition links. Canadian provinces have none here.
+  var CANADA = ['BC', 'AB', 'SK', 'MB', 'ON', 'QC', 'NB', 'NS', 'PE', 'NL', 'YT', 'NT', 'NU'];
+  function roadLinks(states) {
+    return states.filter(function (s) { return CANADA.indexOf(s) < 0; }).map(function (s) {
+      return { state: s, url: 'https://www.fhwa.dot.gov/trafficinfo/' + s.toLowerCase() + '.htm' };
+    });
+  }
+
   function fuel(meters, mpg, price) {
     var gal = meters / 1609.344 / mpg;
     return { gallons: gal, cost: gal * price };
@@ -322,7 +330,7 @@
 
   var api = { SURPRISES: SURPRISES, photoUrl: photoUrl, lodging: lodging, countStays: countStays, cleanLodging: cleanLodging, LODGING: LODGING, bookingUrl: bookingUrl, mapsSearch: mapsSearch, webUrl: webUrl, trustedSite: trustedSite,
     sightsNearRoute: sightsNearRoute, bigDetours: bigDetours, pickSights: pickSights, THEMES: THEMES, detour: detour, sunset: sunset, daylight: daylight,
-    statesCrossed: statesCrossed, fuel: fuel, gpx: gpx, ics: ics, bingo: bingo };
+    statesCrossed: statesCrossed, roadLinks: roadLinks, fuel: fuel, gpx: gpx, ics: ics, bingo: bingo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.RoadwardExtras = api;
 })(this);
