@@ -92,7 +92,7 @@
           box.innerHTML = '<strong>' + head + ':</strong><br>' +
             dayLines(j.daily).map(esc).join('<br>') + ' <a href="' + esc(req.url) + '">(query)</a>';
         } catch (e) {
-          box.textContent = 'The live forecast could not be loaded right now (' + e.message + '). The numbers above are from when the page was built.';
+          box.textContent = 'The live forecast could not be loaded right now (' + e.message + '). Try the Open-Meteo link above instead.';
         }
       }
       block.appendChild(box);
