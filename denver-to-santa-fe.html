@@ -72,17 +72,23 @@
 <h2>At a glance</h2>
 <table class="glance">
 <tr><th>Leg</th><th>Distance / drive</th><th>Overnight</th></tr>
-<tr><td>Day 1: Denver to Trinidad</td><td>201.0 mi, ~3 h 35</td><td><a href="https://www.google.com/maps/search/?api=1&amp;query=Holiday+Inn+Express+3130+Santa+Fe+Trail+Trinidad+CO">Holiday Inn Express</a>, 3130 Santa Fe Trail - <a href="https://www.expedia.com/Hotel-Search?destination=Trinidad%2C+Colorado&amp;d1=2026-07-18&amp;d2=2026-07-19&amp;adults=2&amp;rooms=1">rates</a></td></tr>
+<tr><td>Day 1: Denver to Trinidad</td><td>201.0 mi, ~3 h 35</td><td><a href="https://www.google.com/maps/search/?api=1&amp;query=Holiday+Inn+Express+3130+Santa+Fe+Trail+Trinidad+CO">Holiday Inn Express</a>, 3130 Santa Fe Trail</td></tr>
 <tr><td>Day 2: Trinidad to Santa Fe</td><td>188.6 mi, ~3 h 16</td><td>none - final night</td></tr>
 </table>
 
-<p>The whole Denver to Santa Fe corridor is about <strong>390 miles</strong>, roughly seven hours of pure driving. Splitting it makes both halves sane: you stop at a real town with a hotel and an Amtrak station instead of pushing to Albuquerque on empty plains, and the mountain crossing happens in daylight rather than at dusk.</p>
+<h3>Sleep and eat in Trinidad</h3>
+<ul>
+<li><span class="src">Holiday Inn Express &amp; Suites</span>, 3130 Santa Fe Trail, +1 719-845-8400. Rates and availability unverified - call ahead in winter.<br>
+<span class="prov">OpenStreetMap way/659558304, fetched 2026-12-23.</span></li>
+<li><span class="src">Quality Inn</span>, 3125 Toupal Drive, +1 719-497-8000 - same road as the Holiday Inn Express.<br>
+<span class="prov">OpenStreetMap way/782864106, fetched 2026-12-23.</span></li>
+<li><span class="src">Days Inn &amp; Suites Trinidad</span>, 900 West Adams, +1 719-497-8080.<br>
+<span class="prov">Wikivoyage "Trinidad (Colorado)", Sleep section, fetched 2026-12-23: <a href="https://en.wikivoyage.org/wiki/Trinidad_(Colorado)">en.wikivoyage.org/wiki/Trinidad_(Colorado)</a></span></li>
+<li><span class="src">Tequila's Family Mexican Restaurant</span>, 9900 Santa Fe Trail, Su-Th 10:00-22:00 / Fr-Sa 10:00-23:00.<br>
+<span class="prov">OpenStreetMap way/659558163, fetched 2026-12-23.</span></li>
+</ul>
 
-<h2>How this plan was made (and how to redo it)</h2>
-<p>The legs and the choice of Trinidad as the overnight town were produced by our own open-source route splitter, not typed in by hand. It fetches a live driving route from OSRM, walks the returned turns, splits them into two roughly equal days, then names each stop from an offline gazetteer of US towns:</p>
-<div class="leg">python3 tools/daysplit.py --from "Denver, CO" --to "Santa Fe, NM" 2<br><br>total 389.7 mi - Day 1 ends at Trinidad, Colorado (mile 201) - Day 2 to Santa Fe, New Mexico</div>
-<p class="src">Honest limit of the tool: it picks a town on the route near a sensible split point and reports what it measured. It does not know which motel is good or whether your day should start at 6am instead of 9. Those parts below are fetched facts plus plainly-labelled judgement.</p>
-<p><strong>No detour for the overnight:</strong> the two legs measure 201.0 + 188.6 = 389.6 mi against 389.7 mi for the direct route, so Trinidad sits essentially on your path - you lose nothing by stopping there.</p>
+<p>The whole Denver to Santa Fe corridor is about <strong>390 miles</strong>, roughly seven hours of pure driving. Splitting it makes both halves sane: you stop at a real town with a hotel and an Amtrak station instead of pushing to Albuquerque on empty plains, and the mountain crossing happens in daylight rather than at dusk.</p>
 
 <h2>Day 1: Denver to Trinidad</h2>
 <div class="leg">
@@ -91,8 +97,8 @@ Drive ~215 min (3 h 35) / 201.0 mi<br>
 <span class="prov">OSRM router.project-osrm.org /route/v1/driving from Denver -104.9903,39.7392 to Trinidad -104.52171,37.09941, fetched 2026-12-23. Query: <a href="https://router.project-osrm.org/route/v1/driving/-104.990300,39.739200;-104.521710,37.099410?overview=false&amp;steps=true">router.project-osrm.org/route/v1/driving/-104.9903,39.7392;-104.52171,37.09941</a></span>
 </div>
 
-<p>Optional lunch stop: <strong>Subway</strong>, 228 North Main Street, Walsenburg CO 81089, open 08:00-22:00, +1 719-738-1332. About 1 h 40 from Denver; Walsenburg to Trinidad then runs ~45 min.<br>
-<span class="prov">OSRM query: <a href="https://router.project-osrm.org/route/v1/driving/-104.731977,38.805585;-104.521710,37.099410?overview=false">router.project-osrm.org/route/v1/driving/-104.731977,38.805585;-104.521710,37.099410</a> (41.8 mi, ~45 min). Hours from OpenStreetMap, fetched 2026-12-23.</span></p>
+<p>Optional lunch stop: <strong>El Pueblo History Museum</strong>, 301 N Union Ave., Pueblo CO 81003, +1 719-583-0453. Open daily 10 AM to 4 PM; admission $10 adults, $8 seniors 60+, free for children and members, free on-site parking. It is a genuine on-route detour of under a mile: Denver to Pueblo measures 111.4 mi (~2 h 4), Pueblo to Trinidad 90.3 mi (~1 h 33), against 201.0 mi direct - and it reopens you for the afternoon in a real frontier town instead of a sandwich counter. Note it is closed Oct 12-13, 2026 plus Fourth of July, Labor Day, Thanksgiving, Christmas Day and New Year's Day.<br>
+<span class="prov">OSRM queries fetched 2026-12-23: <a href="https://router.project-osrm.org/route/v1/driving/-104.990300,39.739200;-104.611300,38.267600?overview=false">Denver to El Pueblo</a> (111.4 mi, ~2 h) and <a href="https://router.project-osrm.org/route/v1/driving/-104.611300,38.267600;-104.521710,37.099410?overview=false">El Pueblo to Trinidad</a> (90.3 mi, ~1 h 33). Hours, prices, parking and phone from the museum's own site: <a href="https://www.historycolorado.org/el-pueblo-history-museum">historycolorado.org/el-pueblo-history-museum</a>, fetched 2026-12-23.</span></p>
 
 <div class="wx">
 WEATHER - TRINIDAD, COLORADO. This plan is deliberately undated; check the live forecast the week you go.<br>
@@ -100,22 +106,12 @@ Example from a model run fetched 2026-12-23 (it will drift): daytime highs near 
 <span class="prov">Open-Meteo forecast API, fields temperature_2m_max / temperature_2m_min / precipitation_sum / precipitation_probability_max, timezone America/Denver. Live query for any weekend you pick: <a href="https://api.open-meteo.com/v1/forecast?latitude=37.0994&amp;longitude=-104.5217&amp;daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&amp;timezone=America%2FDenver&amp;forecast_days=16">api.open-meteo.com/v1/forecast?latitude=37.0994&amp;longitude=-104.5217&amp;daily=temperature_2m_max,temperature_2m_min,precipitation_sum</a></span>
 </div>
 
-<p><strong>Judgement, not data:</strong> leave Denver in the morning so you clear Colorado Springs and Walsenburg before dark. The stretch south of Walsenburg is high, windy and open; in winter it can ice over with little warning. Do not "make up time" after nightfall.</p>
-
-<h3>Sleep and eat in Trinidad</h3>
-<ul>
-<li><span class="src">Holiday Inn Express &amp; Suites</span>, 3130 Santa Fe Trail, +1 719-845-8400, <a href="https://www.expedia.com/Hotel-Search?destination=Trinidad%2C+Colorado&amp;d1=2026-07-18&amp;d2=2026-07-19&amp;adults=2&amp;rooms=1">search rates</a>. Rates and availability unverified - call ahead in winter.<br>
-<span class="prov">OpenStreetMap way/659558304, fetched 2026-12-23.</span></li>
-<li><span class="src">Quality Inn</span>, 3125 Toupal Drive - same road as the Holiday Inn Express, no phone listed in OSM.<br>
-<span class="prov">OpenStreetMap way/782864106, fetched 2026-12-23.</span></li>
-<li><span class="src">Tequila's Family Mexican Restaurant</span>, 9900 Santa Fe Trail, Su-Th 10:00-22:00 / Fr-Sa 10:00-23:00.<br>
-<span class="prov">OpenStreetMap way/659558163, fetched 2026-12-23.</span></li>
-</ul>
+<p><strong>Judgement, not data:</strong> leave Denver in the morning so you clear Colorado Springs and Pueblo before dark. The stretch south of Walsenburg is high, windy and open; in winter it can ice over with little warning. Do not "make up time" after nightfall.</p>
 
 <h3>Why Trinidad is the overnight</h3>
 <ul>
-<li><span class="src">It has an actual hotel street.</span> Wikivoyage lists the Quality Inn (3125 Toupal Dr, +1 719-497-8000, check-in 3PM) and Days Inn &amp; Suites Trinidad (900 West Adams, +1 719-497-8080). Call ahead in winter - mountain storms empty rooms fast.<br>
-<span class="prov">Wikivoyage "Trinidad (Colorado)", Sleep section, fetched 2026-12-17: <a href="https://en.wikivoyage.org/wiki/Trinidad_(Colorado)">en.wikivoyage.org/wiki/Trinidad_(Colorado)</a></span></li>
+<li><span class="src">It has an actual hotel street.</span> The three motels listed above are all per Wikivoyage's Trinidad article. Call ahead in winter - mountain storms empty rooms fast.<br>
+<span class="prov">Wikivoyage "Trinidad (Colorado)", Sleep section, fetched 2026-12-23: <a href="https://en.wikivoyage.org/wiki/Trinidad_(Colorado)">en.wikivoyage.org/wiki/Trinidad_(Colorado)</a></span></li>
 <li><span class="src">You can also arrive without driving.</span> Amtrak's Southwest Chief (Los Angeles-Chicago) stops at Trinidad Station, 110 West Pine St.<br>
 <span class="prov">Same Wikivoyage article, "By train", fetched 2026-12-17: <a href="https://en.wikivoyage.org/wiki/Trinidad_(Colorado)">en.wikivoyage.org/wiki/Trinidad_(Colorado)</a></span></li>
 <li><span class="src">Free, low-effort thing to do there:</span> the A.R. Mitchell Memorial Museum of Western Art (150 E Main St) is listed as <strong>Tue-Sat 10AM-4PM and free</strong>. If your Monday arrives early, that is a real afternoon in an old coal-and-rail town.<br>
@@ -161,17 +157,23 @@ Drive ~196 min (3 h 16) / 188.6 mi<br>
 <span class="prov">Same Wikivoyage article, fetched 2026-12-17: <a href="https://en.wikivoyage.org/wiki/Santa_Fe">en.wikivoyage.org/wiki/Santa_Fe</a></span></li>
 </ul>
 
+<h2>How this plan was made (and how to redo it)</h2>
+<p>The legs and the choice of Trinidad as the overnight town were produced by our own open-source route splitter, not typed in by hand. It fetches a live driving route from OSRM, walks the returned turns, splits them into two roughly equal days, then names each stop from an offline gazetteer of US towns:</p>
+<div class="leg">python3 tools/daysplit.py --from "Denver, CO" --to "Santa Fe, NM" 2<br><br>total 389.7 mi - Day 1 ends at Trinidad, Colorado (mile 201) - Day 2 to Santa Fe, New Mexico</div>
+<p class="src">Honest limit of the tool: it picks a town on the route near a sensible split point and reports what it measured. It does not know which motel is good or whether your day should start at 6am instead of 9. Those parts are fetched facts plus plainly-labelled judgement.</p>
+<p><strong>No detour for the overnight:</strong> the two legs measure 201.0 + 188.6 = 389.6 mi against 389.7 mi for the direct route, so Trinidad sits essentially on your path - you lose nothing by stopping there.</p>
+
 <h2>Route checks before you go</h2>
 <ul>
 <li><span class="src">Re-check the pass, not the plan,</span> on the morning you drive. Our 389.7-mile split and both leg times are measurements of today's road network; a storm over Raton Pass changes nothing about them except how long it takes.</li>
-<li><span class="src">Confirm lodging by phone in winter.</span> We list two Trinidad motels with numbers, but no bed availability or rate is promised - only the undated fact that they exist per Wikivoyage.</li>
+<li><span class="src">Confirm lodging by phone in winter.</span> We list three Trinidad motels with numbers, but no bed availability or rate is promised - only the undated fact that they exist per Wikivoyage.</li>
 <li><span class="src">Museum hours above are as published on Wikivoyage and were last updated by its editors between 2017 and 2022.</span> Call before you drive to a Monday closure in Nov-Apr; that single detail decides whether your two-day plan works.</li>
 <li><span class="src">Fuel up in Trinidad or Raton,</span> not after. Distances above are measured; the spacing of services is not.</li>
 </ul>
 
 <footer>
 <p>Want a plan for your own route? <a href="https://github.com/jammicha/roadward/issues/new?template=route-request.md">Request a route</a>.</p>
-<p><strong>Sources used on this page:</strong> OSRM public routing API for all leg distances and drive times; Open-Meteo daily forecast for Trinidad weather; Wikipedia "Trinidad, Colorado", "Santa Fe, New Mexico" and "Raton Pass" for population, elevation and pass facts; Wikivoyage "Trinidad (Colorado)" and "Santa Fe" for hotels, museums with hours, transit and fares; Overpass API for current lodging/dining tags on Trinidad and Walsenburg stops. Route splitting and stop naming: our own <code>tools/daysplit.py</code>, which is offline-testable and free to re-run.</p>
+<p><strong>Sources used on this page:</strong> OSRM public routing API for all leg distances and drive times; Open-Meteo daily forecast for Trinidad weather; Wikipedia "Trinidad, Colorado", "Santa Fe, New Mexico" and "Raton Pass" for population, elevation and pass facts; Wikivoyage "Trinidad (Colorado)" and "Santa Fe" for hotels, museums with hours, transit and fares; Overpass API for current lodging/dining tags on Trinidad stops. Route splitting and stop naming: our own <code>tools/daysplit.py</code>, which is offline-testable and free to re-run.</p>
 <p>Roadward - free, no signup - <a href="index.html">back to all trip plans</a></p>
 </footer>
 
