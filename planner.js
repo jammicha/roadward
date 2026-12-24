@@ -294,7 +294,13 @@
   // The IANA time zone at a place, or null. Used for local leave-by times.
   function timezone(p) {
     var url = METEO + '?latitude=' + p.lat.toFixed(2) + '&longitude=' + p.lon.toFixed(2) + '&daily=sunset&forecast_days=1&timezone=auto';
-    return remember('tz:' + url, async function () { return (await (await fetch(url)).json()).timezone || null; }).catch(function () { return null; });
+    return remember('tz:' + url, async function () {
+      for (var attempt = 0; attempt < 3; attempt++) {
+        if (attempt) await sleep(1000 * attempt);  // retry: the free API sometimes drops a request
+        try { var tz = (await (await fetch(url)).json()).timezone; if (tz) return tz; } catch (e) { /* try again */ }
+      }
+      throw new Error('no time zone');   // not remembered, so the next plan asks again
+    }).catch(function () { return null; });
   }
 
   // ---------- plan ----------
