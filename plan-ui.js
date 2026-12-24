@@ -109,14 +109,13 @@
     if (found.length) {
       h += '<div class="warn"><strong>Closed roads on this route:</strong><ul>' + found.map(function (f) {
         var c = f.closure, d = mine.plan.days[f.day - 1];
-        return '<li><b>Day ' + f.day + ', ' + e(c.road) + ' in ' + e(c.state) + ':</b> listed as fully closed' + (c.end ? ' until ' + R.fmtDate(c.end.slice(0, 10)) : ', with no reopening date') +
-          '.' + (c.text ? ' <span class="muted">' + e(c.text) + '</span>' : '') + ' <a href="' + e(R.googleUrl([d.from, d.to])) + '" target="_blank" rel="noopener">Look for a way around in Google Maps</a></li>';
+        return '<li><b>Day ' + f.day + ', ' + e(c.road) + ' in ' + e(c.state) + ', about ' + shortTime(mine.plan.T[f.from.idx] - mine.plan.T[d.from.idx]) + ' into the day:</b> listed as fully closed' + (c.end ? ' until ' + R.fmtDate(c.end.slice(0, 10)) + '.' : ' right now, with no reopening date. Check again before you leave.') + (c.text.length > 15 ? ' <span class="muted">' + e(c.text) + '</span>' : '') + ' <a href="' + e(R.googleUrl([d.from, d.to])) + '" target="_blank" rel="noopener">Look for a way around in Google Maps</a></li>';
       }).join('') + '</ul></div>';
     }
-    h += '<p class="states"><strong>Closed roads.</strong> ' + (yes.length ? (found.length ? 'This comes from' : 'We found no full closures on this route in') + ' the official ' + (yes.length > 1 ? 'lists' : 'list') + ' for ' + e(yes.join(', ')) +
+    h += '<p class="states"><strong>Closed roads.</strong> ' + (yes.length ? (found.length ? 'This comes from' : 'We found no full closures on this route in') + ' the official road work ' + (yes.length > 1 ? 'lists' : 'list') + ' for ' + e(yes.join(', ')) +
       ', last checked ' + new Date(data.made).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + '. ' : '') +
       (yes.length < trip.states.length ? 'We can’t check ' + e(trip.states.filter(function (s) { return yes.indexOf(s) < 0; }).join(', ')) + '. ' : '') +
-      'Storms can close a road at any time, so look before you leave' + (links.length ? ': ' + links.map(function (r) { return '<a href="' + e(r.url) + '">' + e(r.state) + '</a>'; }).join(', ') : '') + '.</p>';
+      (yes.length ? 'These lists often miss storm closures, so look' : 'Look') + ' before you leave' + (links.length ? ': ' + links.map(function (r) { return '<a href="' + e(r.url) + '">' + e(r.state) + '</a>'; }).join(', ') : '') + '.</p>';
     $('closures').innerHTML = h;
   }
 

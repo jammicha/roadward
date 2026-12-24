@@ -63,6 +63,19 @@ assert.deepStrictEqual(X.pickSights(near, plan, 1, 'history', 6).map(s => s.titl
 assert.deepStrictEqual(X.bigDetours([['Famous Park', 'National park', 40.3, -100, 90000, '', ''], ['Quiet Park', 'State park', 40.3, -100, 300, '', ''],
   ['Roadside Park', 'National park', 40.01, -100, 90000, '', '']], coords).map(s => s.title), ['Famous Park']);
 
+// ---- closures: only on the road driven, in the direction driven, on the day
+const D = coords.map((_, i) => i * 1703.6);
+const roadTrip = { coords, D, days: [{ n: 1, date: '2026-12-28', from: { idx: 0 }, to: { idx: 50 } }, { n: 2, date: '2026-12-29', from: { idx: 50 }, to: { idx: 100 } }] };
+const shut = (road, dir, pts, start = '2026-12-01T00:00:00+00:00', end = '2027-02-01T00:00:00+00:00') => ({ road, dir, pts, start, end, text: '', state: 'KS' });
+const along = [[-99.51, 40.0001], [-99.49, 40.0001]];
+assert.deepStrictEqual(X.closuresOnRoute([
+  shut('US 1', 'eastbound', along), shut('US 1', 'westbound', along), shut('Crossing Rd', 'northbound', [[-99.8, 39.99], [-99.8, 40.01]]),
+  shut('Beside Rd', 'eastbound', along.map(p => [p[0], 40.002])), shut('Over', 'eastbound', along, undefined, '2026-12-20T00:00:00+00:00'),
+  shut('Later', 'eastbound', along, '2026-12-30T00:00:00+00:00'), shut('Open-ended', 'eastbound', [[-100.6, 40], [-100.5, 40]], undefined, null)], roadTrip)
+  .map(f => f.closure.road + ' day ' + f.day), ['Open-ended day 1', 'US 1 day 2']);
+assert.ok(X.sameRoad('I-35', ' I 35 ') && X.sameRoad('Kilpatrick Bridge Rd', ' Kilpatrick Bridge Road') && X.sameRoad('Anything', '  '));
+assert.ok(!X.sameRoad('Outer Rd 5', ' I 70 '));
+
 // ---- sunset against published times (Open-Meteo: Cheyenne Dec 22, 2026 is 4:34 PM MST = 23:34 UTC)
 assert.ok(Math.abs(X.sunset('2026-12-22', 41.11, -104.81) - Date.parse('2026-12-22T23:34:00Z')) < 3 * 60000);
 assert.strictEqual(X.sunset('2026-06-21', 71.3, -156.8), null);
