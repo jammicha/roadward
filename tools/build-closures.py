@@ -60,7 +60,7 @@ def fetch(item):
 
 # Some feeds leave the impact unknown and say it in words instead.
 CLOSED = re.compile(r'\b(road|highway|bridge|route|street) (is |will be |remains )?closed\b|\ball lanes (are |will be )?(closed|blocked)\b|\bfull (road )?closure\b|\bclosed to (all )?(through )?traffic\b', re.I)
-NOT_ROAD = re.compile(r'\bramps?\b|\brest area|\bweigh station|\bwelcome center|\bshoulders? closed|\bcrossroad|\bRP ', re.I)
+NOT_ROAD = re.compile(r'\bramps?\b|\brest area|\bweigh station|\bwelcome center|\bshoulders? closed|\bcrossroad|\b(RP|OR) (?=\w)', re.I)
 
 
 def full_closure(p, text):

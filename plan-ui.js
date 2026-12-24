@@ -60,9 +60,7 @@
       '<div class="actions noprint"><button id="share" class="primary" type="button">Share this trip</button>' +
       '<button id="ics" type="button">Add to calendar</button><button id="gpx" type="button">Download GPX</button><button id="print" type="button">Print</button></div></div>';
     if (p.warnings.length) h += '<div class="warn"><strong>Check before you rely on this:</strong><ul>' + p.warnings.map(function (x) { return '<li>' + e(x) + '</li>'; }).join('') + '</ul></div>';
-    var roads = X.roadLinks(states);
-    h += '<p class="states"><strong>Check for closed roads.</strong> Our routes don’t know about closures, so look before you leave' +
-      (roads.length ? ': ' + roads.map(function (r) { return '<a href="' + e(r.url) + '">' + e(r.state) + '</a>'; }).join(', ') : '') + '.</p>';
+    h += '<div id="closures"><p class="states">Checking for closed roads…</p></div>';
     h += '<div id="map"></div>';
     h += '<div class="filters noprint" role="group" aria-label="Kinds of sights"><span>Show me</span>' +
       [['', 'A bit of everything'], ['quirky', 'Quirky'], ['nature', 'Nature'], ['history', 'History'], ['family', 'For kids']].map(function (t) {
@@ -96,6 +94,30 @@
     fuelNow();
     renderSights();
     deal();
+    renderClosures(trip);
+  }
+
+  async function renderClosures(mine) {
+    var links = X.roadLinks(trip.states), data = null, found = [], h = '';
+    try {
+      data = await X.loadClosures();
+      found = await X.closures(mine.plan, data);
+    } catch (err) { data = null; }
+    if (trip !== mine) return;
+    var covered = data ? Object.keys(data.checked).join(' ').split(' ') : [];
+    var yes = trip.states.filter(function (s) { return covered.indexOf(s) >= 0; });
+    if (found.length) {
+      h += '<div class="warn"><strong>Closed roads on this route:</strong><ul>' + found.map(function (f) {
+        var c = f.closure, d = mine.plan.days[f.day - 1];
+        return '<li><b>Day ' + f.day + ', ' + e(c.road) + ' in ' + e(c.state) + ':</b> listed as fully closed' + (c.end ? ' until ' + R.fmtDate(c.end.slice(0, 10)) : ', with no reopening date') +
+          '.' + (c.text ? ' <span class="muted">' + e(c.text) + '</span>' : '') + ' <a href="' + e(R.googleUrl([d.from, d.to])) + '" target="_blank" rel="noopener">Look for a way around in Google Maps</a></li>';
+      }).join('') + '</ul></div>';
+    }
+    h += '<p class="states"><strong>Closed roads.</strong> ' + (yes.length ? (found.length ? 'This comes from' : 'We found no full closures on this route in') + ' the official ' + (yes.length > 1 ? 'lists' : 'list') + ' for ' + e(yes.join(', ')) +
+      ', last checked ' + new Date(data.made).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + '. ' : '') +
+      (yes.length < trip.states.length ? 'We can’t check ' + e(trip.states.filter(function (s) { return yes.indexOf(s) < 0; }).join(', ')) + '. ' : '') +
+      'Storms can close a road at any time, so look before you leave' + (links.length ? ': ' + links.map(function (r) { return '<a href="' + e(r.url) + '">' + e(r.state) + '</a>'; }).join(', ') : '') + '.</p>';
+    $('closures').innerHTML = h;
   }
 
   function swap(d, n) {

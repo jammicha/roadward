@@ -284,6 +284,100 @@
     return { sunset: clock(set, toTz), leave: clock(leave, fromTz), breaksMin: breaks / 60, shiftMin: shift, dark: !sameDay || hour < 6 };
   }
 
+  // ---------- road closures ----------
+
+  // Full closures from the states' own feeds, collected every two hours by tools/build-closures.py.
+  var CLOSURES = 'https://raw.githubusercontent.com/jammicha/roadward/live-data/closures.json';
+
+  async function loadClosures() {
+    var r = await fetch(CLOSURES);
+    if (!r.ok) throw new Error('closures: HTTP ' + r.status);
+    var data = await r.json();
+    if (Date.now() - Date.parse(data.made) > 12 * 3600000) throw new Error('closures: out of date');
+    return data;
+  }
+
+  // Points every 100 m or so along a line (at most 300), with its length in km.
+  function sample(pts) {
+    var len = 0, out = [pts[0]], i;
+    for (i = 1; i < pts.length; i++) len += R.km(pts[i - 1][1], pts[i - 1][0], pts[i][1], pts[i][0]);
+    var gap = Math.max(0.1, len / 300);
+    for (i = 1; i < pts.length; i++) {
+      var a = pts[i - 1], b = pts[i], n = Math.ceil(R.km(a[1], a[0], b[1], b[0]) / gap);
+      for (var k = 1; k <= n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
+    }
+    return { pts: out, km: len };
+  }
+
+  var ON_ROAD_KM = 0.04, HEADING = { northbound: [0, 1], southbound: [0, -1], eastbound: [1, 0], westbound: [-1, 0] };
+
+  // Closures that lie along the route (not ones on a road that only crosses it), in the direction
+  // driven, on the day they are reached. Each has the plan day and its stretch of the route.
+  function closuresOnRoute(list, plan) {
+    var coords = plan.coords, D = plan.D, cell = 0.02, grid = {};
+    // The route's straight pieces by map square, so each closure only looks at the ones close by.
+    for (var i = 0; i + 1 < coords.length; i++) {
+      var a = coords[i], b = coords[i + 1];
+      for (var x = Math.floor(Math.min(a[0], b[0]) / cell - 0.05); x <= Math.floor(Math.max(a[0], b[0]) / cell + 0.05); x++)
+        for (var y = Math.floor(Math.min(a[1], b[1]) / cell - 0.05); y <= Math.floor(Math.max(a[1], b[1]) / cell + 0.05); y++)
+          (grid[x + ':' + y] = grid[x + ':' + y] || []).push(i);
+    }
+    function onRoute(p) {   // { at: metres along the route, idx } or null
+      var best = null, near = grid[Math.floor(p[0] / cell) + ':' + Math.floor(p[1] / cell)] || [];
+      near.forEach(function (i) {
+        var a = coords[i], b = coords[i + 1], kx = 111.32 * Math.cos(p[1] * Math.PI / 180), ky = 110.57;
+        var dx = (b[0] - a[0]) * kx, dy = (b[1] - a[1]) * ky, px = (p[0] - a[0]) * kx, py = (p[1] - a[1]) * ky, L = dx * dx + dy * dy;
+        var t = L ? Math.max(0, Math.min(1, (px * dx + py * dy) / L)) : 0, off = Math.hypot(px - t * dx, py - t * dy);
+        if (off <= ON_ROAD_KM && (!best || off < best.off)) best = { off: off, idx: i, at: D[i] + t * (D[i + 1] - D[i]) };
+      });
+      return best;
+    }
+    var out = [];
+    list.forEach(function (c) {
+      var line = sample(c.pts), hits = line.pts.map(onRoute).filter(Boolean);
+      if (hits.length < 2) return;
+      hits.sort(function (p, q) { return p.at - q.at; });
+      var first = hits[0], last = hits[hits.length - 1], shared = (last.at - first.at) / 1000;
+      if (shared < 0.03 || shared < Math.min(0.25, line.km * 0.5)) return;
+      if (shared > line.km * 1.5 + 0.1) return;                                                  // crosses the route twice
+      if (c.pts.length > 2 && hits.length < 0.4 * line.pts.length * Math.min(1, shared / line.km)) return;
+      var from = coords[first.idx], to = coords[last.idx + 1], h = HEADING[c.dir];
+      if (h) {
+        var ex = (to[0] - from[0]) * Math.cos(from[1] * Math.PI / 180), ny = to[1] - from[1];
+        if ((ex * h[0] + ny * h[1]) / (Math.hypot(ex, ny) || 1) < -0.3) return;                  // the other side of the road
+      }
+      var day = plan.days.filter(function (d) { return first.idx >= d.from.idx && first.idx < d.to.idx; })[0] || plan.days[plan.days.length - 1];
+      if (c.start.slice(0, 10) > day.date || (c.end && c.end < day.date + 'T14:00')) return;
+      if (out.some(function (o) { return o.day === day.n && o.closure.road === c.road && Math.abs(o.from.at - first.at) < 2000; })) return;
+      out.push({ closure: c, day: day.n, from: first, to: last });
+    });
+    return out.sort(function (p, q) { return p.from.at - q.from.at; });
+  }
+
+  // Does a closure's road name fit what the route drives there? Numbers decide when both have them.
+  function sameRoad(closed, driven) {
+    var nums = function (s) { return s.match(/\d+/g) || []; };
+    var words = function (s) { return (s.toLowerCase().match(/[a-z]{3,}/g) || []).filter(function (w) { return !/^(road|street|avenue|ave|drive|highway|hwy|route|north|south|east|west|old|the)$/.test(w); }); };
+    var share = function (f) { var a = f(closed), b = f(driven); return a.some(function (x) { return b.indexOf(x) >= 0; }); };
+    if (!driven.trim() || share(nums) || share(words)) return true;
+    return false;
+  }
+
+  // Frontage roads run beside highways, so ask the router which road the route is on at each match.
+  async function closures(plan, data) {
+    var found = closuresOnRoute(data.closures, plan), out = [];
+    for (var i = 0; i < found.length && out.length < 10; i++) {
+      var f = found[i], a = plan.coords[f.from.idx], b = plan.coords[f.to.idx + 1];
+      try {
+        var r = await R.route([{ lon: a[0], lat: a[1] }, { lon: b[0], lat: b[1] }], false, true), driven = '';
+        r.routes[0].legs[0].steps.forEach(function (s) { driven += ' ' + (s.ref || '') + ' ' + (s.name || ''); });
+        if (!sameRoad(f.closure.road, driven)) continue;
+      } catch (e) { /* keep it: a needless check beats a missed closure */ }
+      out.push(f);
+    }
+    return out;
+  }
+
   // ---------- trip facts ----------
 
   function inside(rings, lon, lat) {
@@ -393,7 +487,7 @@
     ['Boston, MA', 'Bar Harbor, ME', 4], ['Minneapolis, MN', 'Bozeman, MT', 7], ['Dallas, TX', 'Marfa, TX', 5]
   ];
 
-  var api = { SURPRISES: SURPRISES, photoUrl: photoUrl, lodging: lodging, eats: eats, cleanEats: cleanEats, dinnerHours: dinnerHours, countStays: countStays, cleanLodging: cleanLodging, LODGING: LODGING, bookingUrl: bookingUrl, mapsSearch: mapsSearch, webUrl: webUrl, trustedSite: trustedSite,
+  var api = { SURPRISES: SURPRISES, photoUrl: photoUrl, lodging: lodging, eats: eats, loadClosures: loadClosures, closures: closures, closuresOnRoute: closuresOnRoute, sameRoad: sameRoad, cleanEats: cleanEats, dinnerHours: dinnerHours, countStays: countStays, cleanLodging: cleanLodging, LODGING: LODGING, bookingUrl: bookingUrl, mapsSearch: mapsSearch, webUrl: webUrl, trustedSite: trustedSite,
     sightsNearRoute: sightsNearRoute, bigDetours: bigDetours, pickSights: pickSights, THEMES: THEMES, detour: detour, sunset: sunset, daylight: daylight,
     statesCrossed: statesCrossed, roadLinks: roadLinks, fuel: fuel, gpx: gpx, ics: ics, bingo: bingo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

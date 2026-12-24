@@ -178,9 +178,9 @@
     });
   }
 
-  function osrmUrl(points, full) {
+  function osrmUrl(points, full, steps) {
     var path = points.map(function (p) { return p.lon.toFixed(5) + ',' + p.lat.toFixed(5); }).join(';');
-    return OSRM + path + (full ? '?overview=full&geometries=geojson&annotations=duration,distance' : '?overview=false');
+    return OSRM + path + (full ? '?overview=full&geometries=geojson&annotations=duration,distance' : '?overview=false' + (steps ? '&steps=true' : ''));
   }
 
   function googleUrl(points) {
@@ -260,8 +260,8 @@
     return { lat: +r.lat, lon: +r.lon, name: name };
   }
 
-  function route(points, full) {
-    var url = osrmUrl(points, full);
+  function route(points, full, steps) {
+    var url = osrmUrl(points, full, steps);
     return remember('route:' + url, function () { return routeNow(url); });
   }
 
