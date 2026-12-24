@@ -1,0 +1,20 @@
+name: Road closures
+
+on:
+  push:
+    paths: ['tools/build-closures.py', '.github/workflows/build-closures.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/build-closures.py closures.json && ls -l closures.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: closures
+          path: closures.json
