@@ -78,21 +78,27 @@
   }
 
   var found = {};   // lookups already made on this page
-  async function lodging(stop, kind, coords) {
-    var L = LODGING[kind], key = 'rw-stay:' + kind + ':' + stop.lat.toFixed(3) + ',' + stop.lon.toFixed(3), rows = found[key] || null;
+  // Raw Nominatim rows around a stop, one search per phrase until enough(rows) says to stop.
+  async function lookup(kind, phrases, km, stop, enough) {
+    var key = 'rw-stay:' + kind + ':' + stop.lat.toFixed(3) + ',' + stop.lon.toFixed(3), rows = found[key] || null;
     try { rows = rows || JSON.parse(sessionStorage.getItem(key)); } catch (e) { /* private mode */ }
-    if (!rows) {
-      rows = [];
-      for (var i = 0; i < L.phrases.length; i++) {
-        // Enough good listings already: spare the free service a second search.
-        if (i && cleanLodging(rows, kind, stop, coords).filter(function (x) { return x.site; }).length >= 8) break;
-        rows = rows.concat(await R.nominatim('search?format=jsonv2&extratags=1&addressdetails=1&bounded=1&limit=40&q=' +
-          encodeURIComponent(L.phrases[i]) + '&viewbox=' + viewbox(stop, L.km)));
-      }
-      found[key] = rows;
-      try { sessionStorage.setItem(key, JSON.stringify(rows)); } catch (e) { /* full or blocked */ }
+    if (rows) return rows;
+    rows = [];
+    for (var i = 0; i < phrases.length; i++) {
+      if (i && enough(rows)) break;   // spare the free service another search
+      rows = rows.concat(await R.nominatim('search?format=jsonv2&extratags=1&addressdetails=1&bounded=1&limit=40&q=' +
+        encodeURIComponent(phrases[i]) + '&viewbox=' + viewbox(stop, km)));
     }
-    return cleanLodging(rows, kind, stop, coords);
+    found[key] = rows;
+    try { sessionStorage.setItem(key, JSON.stringify(rows)); } catch (e) { /* full or blocked */ }
+    return rows;
+  }
+
+  async function lodging(stop, kind, coords) {
+    var L = LODGING[kind];
+    return cleanLodging(await lookup(kind, L.phrases, L.km, stop, function (rows) {
+      return cleanLodging(rows, kind, stop, coords).filter(function (x) { return x.site; }).length >= 8;
+    }), kind, stop, coords);
   }
 
   async function countStays(stop, kind, coords) { return (await lodging(stop, kind || 'hotel', coords)).length; }
@@ -103,6 +109,65 @@
   }
 
   function mapsSearch(q) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q); }
+
+  // ---------- dinner ----------
+
+  var CHAINS = /^(applebee|arby|bob evans|bojangles|bonefish|buffalo wild|burger king|carl'?s jr|carrabba|cheddar'?s|cheesecake factory|chick-fil|chili'?s|chipotle|ci-?ci'?s|cracker barrel|culver|dairy queen|del taco|denny|domino|dunkin|firehouse subs|five guys|freddy'?s|golden corral|hardee|hooters|huddle house|ihop|jack in the box|jersey mike|jimmy john|kfc|krispy|little caesar|logan'?s road|long john|longhorn steak|mcdonald|mcalister|noodles & co|o'?charley|olive garden|outback|panda express|panera|papa john|papa murphy|pei wei|perkins|pizza hut|pizza ranch|popeye|qdoba|raising cane|red lobster|red robin|ruby tuesday|shoney|sizzler|smashburger|sonic|starbucks|steak ?['n]+ ?shake|subway|taco bell|taco john|texas roadhouse|tgi friday|village inn|waffle house|wendy|whataburger|wingstop|zaxby)/i;
+  var CHAIN_SITE = /^https?:\/\/(locations?|restaurants|stores?)\.|store-locator/i;
+  var DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+
+  // Reads plain OpenStreetMap opening hours for 6:30 PM on a date: { open, until }, or null
+  // when they are missing or use rules we don't read (holidays, seasons, sunset).
+  function dinnerHours(text, isoDate) {
+    if (!text) return null;
+    var day = new Date(isoDate + 'T12:00:00Z').getUTCDay(), spans = null, rules = text.split(';');
+    for (var i = 0; i < rules.length; i++) {
+      var rule = rules[i].trim();
+      if (!rule || /^PH (off|closed)$/i.test(rule)) continue;
+      if (rule === '24/7') { spans = [[0, 1440]]; continue; }
+      var m = /^((?:Mo|Tu|We|Th|Fr|Sa|Su)(?:\s*[-,]\s*(?:Mo|Tu|We|Th|Fr|Sa|Su))*)?\s*(off|closed|\d{1,2}:\d\d\s*-\s*\d{1,2}:\d\d(?:\s*,\s*\d{1,2}:\d\d\s*-\s*\d{1,2}:\d\d)*)$/i.exec(rule);
+      if (!m) return null;
+      var on = !m[1] || m[1].replace(/\s/g, '').split(',').some(function (r) {
+        var ends = r.split('-').map(function (d) { return DAYS.indexOf(d); }), a = ends[0], b = ends[ends.length - 1];
+        return a <= b ? day >= a && day <= b : day >= a || day <= b;
+      });
+      if (!on) continue;
+      spans = /^(off|closed)$/i.test(m[2]) ? [] : m[2].split(',').map(function (s) {
+        var t = s.trim().split(/\s*-\s*/).map(function (x) { return +x.split(':')[0] * 60 + +x.split(':')[1]; });
+        return [t[0], t[1] <= t[0] ? t[1] + 1440 : t[1]];
+      });
+    }
+    var now = (spans || []).filter(function (s) { return s[0] <= 1110 && s[1] > 1110; })[0];
+    if (!now) return { open: false };
+    var h = Math.floor(now[1] / 60) % 24, min = now[1] % 60;
+    return { open: true, until: now[1] - now[0] >= 1440 ? null : h === 0 && !min ? 'midnight' : (h % 12 || 12) + (min ? ':' + ('0' + min).slice(-2) : '') + (h < 12 ? ' AM' : ' PM') };
+  }
+
+  // Places for dinner near a stop: local kitchens before chains, and places listed as open at
+  // dinner time and kept up to date (a website, hours or a phone) before the rest.
+  function cleanEats(rows, stop, isoDate) {
+    var out = [];
+    rows.forEach(function (r) {
+      var x = r.extratags || {}, name = (r.name || '').trim(), a = r.address || {};
+      if (!name || ['restaurant', 'fast_food'].indexOf(r.type) < 0 || /\b(closed|former)\b/i.test(name)) return;
+      if (x.access === 'private' || x.disused === 'yes' || x['disused:amenity']) return;
+      var site = webUrl(x.website || x['contact:website'] || x.url), hours = dinnerHours(x.opening_hours, isoDate);
+      if (hours && !hours.open) return;
+      var p = { name: name, lat: +r.lat, lon: +r.lon, hours: hours, chain: !!x.brand || CHAINS.test(name) || CHAIN_SITE.test(site || ''),
+                phone: (x.phone || x['contact:phone'] || '').split(';')[0].trim() || null,
+                food: (x.cuisine || '').split(';').slice(0, 2).map(function (c) { return c.trim().replace(/_/g, ' '); }).filter(Boolean).join(', '),
+                address: [[a.house_number, a.road].filter(Boolean).join(' '), a.city || a.town || a.village].filter(Boolean).join(', ') };
+      if (out.some(function (s) { return s.name.toLowerCase() === name.toLowerCase(); })) return;
+      p.townKm = R.km(stop.lat, stop.lon, p.lat, p.lon);
+      p.score = (p.chain ? 20 : 0) + (site ? 0 : 5) + (hours ? 0 : 2) + (p.phone ? 0 : 1) + (/breakfast|coffee|donut|ice cream/.test(p.food) ? 4 : 0) + p.townKm;
+      out.push(p);
+    });
+    return out.sort(function (p, q) { return p.score - q.score; });
+  }
+
+  async function eats(stop, isoDate) {
+    return cleanEats(await lookup('eat', ['restaurant', 'fast food'], 8, stop, function (rows) { return cleanEats(rows, stop, isoDate).length >= 3; }), stop, isoDate);
+  }
 
   // ---------- sights ----------
 
@@ -328,7 +393,7 @@
     ['Boston, MA', 'Bar Harbor, ME', 4], ['Minneapolis, MN', 'Bozeman, MT', 7], ['Dallas, TX', 'Marfa, TX', 5]
   ];
 
-  var api = { SURPRISES: SURPRISES, photoUrl: photoUrl, lodging: lodging, countStays: countStays, cleanLodging: cleanLodging, LODGING: LODGING, bookingUrl: bookingUrl, mapsSearch: mapsSearch, webUrl: webUrl, trustedSite: trustedSite,
+  var api = { SURPRISES: SURPRISES, photoUrl: photoUrl, lodging: lodging, eats: eats, cleanEats: cleanEats, dinnerHours: dinnerHours, countStays: countStays, cleanLodging: cleanLodging, LODGING: LODGING, bookingUrl: bookingUrl, mapsSearch: mapsSearch, webUrl: webUrl, trustedSite: trustedSite,
     sightsNearRoute: sightsNearRoute, bigDetours: bigDetours, pickSights: pickSights, THEMES: THEMES, detour: detour, sunset: sunset, daylight: daylight,
     statesCrossed: statesCrossed, roadLinks: roadLinks, fuel: fuel, gpx: gpx, ics: ics, bingo: bingo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

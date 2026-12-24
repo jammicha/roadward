@@ -81,7 +81,7 @@
         h += '<div class="night"><h4>Sleep in ' + e(d.to.name) + '</h4>' + swap(d, n) + '</div>';
         if (d.to.unnamed) h += '<p class="muted">There is no listed town here. Look at the map for the nearest place to stay, or try different hours per day.</p>';
         h += '<div id="stay' + n + '"><p class="muted">Looking for ' + X.LODGING[o.sleep].noun + '…</p></div>' +
-          '<p class="more noprint"><a href="' + e(X.mapsSearch('restaurants in ' + d.to.name)) + '" target="_blank" rel="noopener">Find dinner in ' + e(d.to.name.split(',')[0]) + '</a></p>';
+          '<h4>Dinner in ' + e(d.to.name.split(',')[0]) + '</h4><div id="eat' + n + '"><p class="muted">Looking for places to eat…</p></div>';
       }
       h += '</article>';
     });
@@ -173,6 +173,31 @@
       if (trip !== mine) return;
       showStays(d, list, kind, 5);
     }
+  }
+
+  // Runs after the lodging lookups, which matter more and share the one-per-second service.
+  async function renderEats(mine) {
+    var p = trip.plan;
+    for (var i = 0; i < p.days.length - 1; i++) {
+      var d = p.days[i], list = null;
+      try { list = await X.eats(d.to, d.date); } catch (err) { /* handled below */ }
+      if (trip !== mine) return;
+      showEats(d, list);
+    }
+  }
+
+  function showEats(d, list) {
+    var town = d.to.name, all = '<a href="' + e(X.mapsSearch('restaurants in ' + town)) + '" target="_blank" rel="noopener">See more places to eat in ' + e(town) + '</a>';
+    if (!list || !list.length) {
+      $('eat' + d.n).innerHTML = '<p>' + (list ? 'OpenStreetMap lists nowhere open for dinner here.' : 'The list of places did not load.') + ' ' + all + '</p>';
+      return;
+    }
+    $('eat' + d.n).innerHTML = '<ul class="stays">' + list.slice(0, 4).map(function (s) {
+      var about = [s.food && s.food.charAt(0).toUpperCase() + s.food.slice(1), s.address, s.hours && s.hours.until ? 'listed as open until ' + s.hours.until : ''].filter(Boolean).join(', ');
+      return '<li><div><b>' + e(s.name) + '</b><small>' + e(about) + '</small></div><div class="links">' +
+        (s.phone ? '<a href="tel:' + e(s.phone.replace(/[^+\d]/g, '')) + '">Call</a>' : '') +
+        '<a href="' + e(X.mapsSearch(s.name + ', ' + (s.address || town))) + '" target="_blank" rel="noopener">Hours and reviews</a></div></li>';
+    }).join('') + '</ul><p class="more">Listings can be out of date, so check that a place is open before you drive over. ' + all + '</p>';
   }
 
   function showStays(d, list, kind, max) {
@@ -327,7 +352,7 @@
     var me = ++runNo, btn = $('go'), rows = loadSights();
     rows.catch(function () { /* reported on the page */ });
     btn.disabled = $('surprise').disabled = true;
-    if (!keepNight) out.innerHTML = '';
+    if (!keepNight) { out.innerHTML = ''; trip = null; }   // stops lookups still running for the old trip
     try {
       var outlines = fetch('states-us.json').then(function (r) { return r.json(); }).catch(function () { return {}; });
       var plan = await R.buildPlan(Object.assign({ beds: function (stop, coords) { return X.countStays(stop, opts.sleep, coords); } }, opts), status);
@@ -338,7 +363,7 @@
       saveLink();
       render();
       if (keepNight) { var s = out.querySelector('[data-night="' + keepNight + '"]'); if (s) { s.scrollIntoView({ block: 'center' }); s.focus({ preventScroll: true }); } }
-      renderStays(mine);
+      renderStays(mine).then(function () { if (trip === mine) renderEats(mine); });
       try { mine.sights = X.sightsNearRoute(await rows, plan.coords); mine.far = X.bigDetours(await rows, plan.coords); } catch (x) { mine.sights = []; mine.sightsFailed = true; }
       if (trip === mine) { renderSights(); deal(); }
     } catch (err) {
