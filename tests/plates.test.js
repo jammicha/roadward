@@ -1,0 +1,21 @@
+// Run: node tests/plates.test.js
+const assert = require('assert');
+const P = require('../plates.js');
+const CODES = 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
+const codes = P.STATES.map(s => s[0]), names = P.STATES.map(s => s[1]);
+assert.strictEqual(P.STATES.length, 51);
+assert.deepStrictEqual([...codes].sort(), [...CODES].sort());
+assert.deepStrictEqual(names, [...names].sort());
+const name = c => names[codes.indexOf(c)];
+for (const [c, n] of [['MO', 'Missouri'], ['MS', 'Mississippi'], ['MI', 'Michigan'], ['MN', 'Minnesota'], ['ME', 'Maine'], ['MD', 'Maryland'], ['MA', 'Massachusetts'], ['MT', 'Montana'], ['AK', 'Alaska'], ['AL', 'Alabama'], ['AR', 'Arkansas'], ['AZ', 'Arizona'], ['IA', 'Iowa'], ['ID', 'Idaho'], ['NE', 'Nebraska'], ['NV', 'Nevada'], ['VA', 'Virginia'], ['WV', 'West Virginia'], ['DC', 'Washington, DC']]) assert.strictEqual(name(c), n);
+const a = ['KS', 'MO'];
+assert.deepStrictEqual(P.toggle(a, 'UT'), ['KS', 'MO', 'UT']);
+assert.deepStrictEqual(P.toggle(a, 'KS'), ['MO']);
+assert.deepStrictEqual(P.toggle(a, 'ZZ'), ['KS', 'MO']);
+assert.deepStrictEqual(a, ['KS', 'MO']);
+assert.deepStrictEqual(['MO', 'KS', 'AK', 'HI'].map(c => P.points(c, 'MO')), [1, 2, 5, 5]);
+assert.strictEqual(P.points('AK', 'AK'), 1);
+assert.strictEqual(P.score(['MO', 'KS', 'AK'], 'MO'), 8);
+assert.strictEqual(P.score([], 'MO'), 0);
+assert.deepStrictEqual([[], ['KS'], CODES.slice(0, 12), CODES].map(P.summary), ['No plates yet', '1 plate, 50 to go', '12 plates, 39 to go', 'All 51 plates!']);
+console.log('plates tests passed');
