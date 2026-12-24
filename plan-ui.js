@@ -87,6 +87,7 @@
     h += '<section class="panel noprint"><h3>Fuel</h3><div class="fuel"><label>Miles per gallon <input id="mpg" type="number" min="5" max="150" value="' + e(store('rw-mpg') || 28) + '"></label>' +
       '<label>Price per gallon <input id="price" type="number" min="0.5" max="15" step="0.05" value="' + e(store('rw-price') || '3.40') + '"></label><output id="fuel" for="mpg price"></output></div>' +
       '<p class="muted">$3.40 is close to the US average in December 2026. Put in your own numbers and this browser remembers them.</p></section>';
+    h += packing();
     h += '<section class="panel"><h3>Car bingo</h3><p>Real sights from your route, plates from the states ahead and classic roadside finds. Tap a square when you spot it.</p>' +
       '<div class="bingo" id="bingo"></div><button id="deal" class="noprint" type="button">Deal a new card</button></section>';
     out.innerHTML = h;
@@ -95,6 +96,26 @@
     renderSights();
     deal();
     renderClosures(trip);
+  }
+
+  // ---------- packing list ----------
+
+  // Remembered per trip in this browser.
+  function packKey() { var o = trip.opts; return 'rw-packed:' + [o.from, o.to, o.date].join('|').toLowerCase(); }
+  function packed() { try { return JSON.parse(store(packKey())) || []; } catch (x) { return []; } }
+
+  function packing() {
+    var days = trip.plan.days, wx = days.map(function (d) { return d.wx; }).filter(function (w) { return w.low != null && w.high != null; });
+    var most = function (k, pick) { var v = wx.map(function (w) { return w[k]; }).filter(function (x) { return x != null; }); return v.length ? pick.apply(null, v) : null; };
+    var done = packed(), missing = days.length - wx.length;
+    var groups = window.RoadwardPacking.pack({ days: days.length, nights: days.length - 1, camp: trip.opts.sleep === 'camp',
+      low: most('low', Math.min), high: most('high', Math.max), rain: most('rain', Math.max), snow: most('snow', Math.max) });
+    return '<section class="panel" id="packing"><h3>Packing list</h3><p>' + (!wx.length ? (days.some(function (d) { return d.wx.error; }) ? 'The forecast did not load, so this has only the basics. Reload the page to try again.' :
+      'There is no forecast for your dates, so this has only the basics. Open the plan again within 16 days of the trip.') :
+      'Based on a low of ' + Math.round(most('low', Math.min)) + '°F and a high of ' + Math.round(most('high', Math.max)) + '°F on your route' + (missing ? ', from the days that have a forecast' : '') + '. This browser remembers what you tick.') + '</p>' +
+      '<div class="pack">' + groups.map(function (g) {
+        return '<fieldset><legend>' + e(g.title) + '</legend>' + g.items.map(function (x) {
+          return '<label><input type="checkbox" data-pack="' + e(x) + '"' + (done.indexOf(x) >= 0 ? ' checked' : '') + '> <span>' + e(x) + '</span></label>'; }).join('') + '</fieldset>'; }).join('') + '</div></section>';
   }
 
   async function renderClosures(mine) {
@@ -348,6 +369,12 @@
   function allChosen() { return (trip.sights || []).concat(trip.far || []).filter(function (s) { return trip.chosen.has(s.title); }); }
 
   out.addEventListener('change', function (ev) {
+    var item = ev.target.dataset.pack;
+    if (item) {
+      var done = packed().filter(function (x) { return x !== item; });
+      store(packKey(), JSON.stringify(ev.target.checked ? done.concat(item) : done));
+      return;
+    }
     var n = +ev.target.dataset.night;
     if (!n || !ev.target.value) return;
     var o = trip.opts, stay = {};
