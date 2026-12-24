@@ -26,6 +26,28 @@ assert.ok(X.trustedSite('https://stateparks.utah.gov/x'));
 ['https://www.goodlifeonthebricks.com/', 'https://hilton.com.evil.example/', 'https://nothilton.com/', null].forEach(u => assert.strictEqual(X.trustedSite(u), null));
 assert.ok(X.bookingUrl('Hampton, Rawlins, WY', '2026-12-31').includes('checkout=2027-01-01'));
 
+// ---- dinner: opening hours are read for 6:30 PM on the day (Dec 28, 2026 is a Monday), unknown rules give null
+const hours = (t, d = '2026-12-28') => X.dinnerHours(t, d);
+assert.deepStrictEqual(hours('Mo-Th,Su 11:00-21:00; Fr,Sa 11:00-22:30'), { open: true, until: '9 PM' });
+assert.deepStrictEqual(hours('Mo-Th,Su 11:00-21:00; Fr,Sa 11:00-22:30', '2027-01-01'), { open: true, until: '10:30 PM' });
+assert.deepStrictEqual(hours('Tu-Su 11:00-21:00'), { open: false });
+assert.deepStrictEqual(hours('11:00-22:00; Mo off'), { open: false });
+assert.deepStrictEqual(hours('Mo-Su 06:00-14:30'), { open: false });
+assert.deepStrictEqual(hours('Mo-Fr 11:00-15:00, 16:30-00:00; PH off'), { open: true, until: 'midnight' });
+assert.deepStrictEqual(hours('Fr-Mo 17:00-02:00'), { open: true, until: '2 AM' });
+assert.deepStrictEqual(hours('24/7'), { open: true, until: null });
+[undefined, 'sunrise-sunset', 'Apr-Oct 11:00-21:00', 'Mo-Fr 11:00+'].forEach(t => assert.strictEqual(hours(t), null));
+
+// ---- dinner: local places before chains, closed that evening dropped, duplicates merged
+assert.deepStrictEqual(X.cleanEats([
+  row("Applebee's", 'restaurant', 40, -100, { website: 'https://a.example', opening_hours: '24/7', phone: '1' }),
+  row('Bare Listing', 'restaurant', 40, -100, {}),
+  row('Closed Mondays', 'restaurant', 40, -100, { opening_hours: 'Tu-Su 11:00-21:00' }),
+  row('Good Kitchen', 'restaurant', 40.01, -100, { website: 'https://g.example', cuisine: 'steak_house;american' }),
+  row('good kitchen', 'restaurant', 40.01, -100, {}),
+  row('Good Hotel', 'hotel', 40, -100, {}),
+], stop, '2026-12-28').map(x => x.name + '|' + x.food), ['Good Kitchen|steak house, american', 'Bare Listing|', "Applebee's|"]);
+
 // ---- sights: near the route only, in order, spread out, theme respected, home turf skipped
 const rows = [
   ['Home Museum', 'Museum', 40, -101, 9e5, '', ''], ['Big Ball', 'Roadside oddity', 40.01, -100.4, 500, 'A ball.', 'commons/a.jpg'],

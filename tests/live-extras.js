@@ -31,6 +31,9 @@ global.fetch = (u, o = {}) => realFetch(u, { ...o, headers: { ...(o.headers || {
         const stays = await X.lodging(d.to, 'hotel', p.coords);
         console.log(`    sleep: ${stays.length} places: ${stays.slice(0, 5).map(s => s.name).join('; ')}`);
         assert.ok(stays.length >= 3, `only ${stays.length} places to stay in ${d.to.name}`);
+        const eats = await X.eats(d.to, d.date);
+        console.log(`    dinner: ${eats.length} places: ${eats.slice(0, 4).map(x => `${x.name} (${x.food || '?'}${x.hours && x.hours.until ? ', until ' + x.hours.until : ''})`).join('; ')}`);
+        assert.ok(eats.length >= 1, `nowhere to eat in ${d.to.name}`);
       }
       assert.ok(total >= 3 * p.days.length, `only ${total} sights over ${p.days.length} days`);
       assert.ok(lit || p.days.every(d => d.wx.error), 'no daylight on any day');
