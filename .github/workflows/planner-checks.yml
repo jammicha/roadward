@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 22
       - name: Unit tests
-        run: node tests/planner.test.js && node tests/extras.test.js
+        run: node tests/planner.test.js && node tests/extras.test.js && node tests/packing.test.js && node tests/plates.test.js
       - name: Live route check (OSRM, Nominatim, Open-Meteo)
         run: node tests/live-check.js
       - name: Live lodging and sights check (all Surprise me trips)
