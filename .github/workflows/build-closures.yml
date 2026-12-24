@@ -1,11 +1,18 @@
 name: Road closures
 
+# Puts the current full closures in closures.json on the live-data branch, which holds only that
+# file and is replaced each time. The planner reads it from raw.githubusercontent.com.
 on:
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
   push:
     paths: ['tools/build-closures.py', '.github/workflows/build-closures.yml']
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency: road-closures
 
 jobs:
   build:
@@ -13,8 +20,14 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tools/build-closures.py closures.json && ls -l closures.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: closures
-          path: closures.json
+      - run: python3 tools/build-closures.py /tmp/closures.json
+      - name: Publish
+        run: |
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout --orphan live-data
+          git rm -rfq .
+          cp /tmp/closures.json closures.json
+          git add closures.json
+          git commit -qm "Road closures"
+          git push -f origin live-data

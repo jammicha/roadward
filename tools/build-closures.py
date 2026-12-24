@@ -9,7 +9,9 @@ start within 60 days are kept. A feed that fails is left out, so the page never 
 checked when it was not.
 """
 import datetime as dt
+import gzip
 import json
+import re
 import sys
 import urllib.request
 from collections import Counter
@@ -54,10 +56,23 @@ def fetch(item):
     try:
         req = urllib.request.Request(url, headers={'User-Agent': 'roadward-closures (github.com/jammicha/roadward)'})
         with urllib.request.urlopen(req, timeout=90) as r:
-            data = json.loads(r.read().decode('utf-8-sig'))
+            body = r.read()
+        data = json.loads((gzip.decompress(body) if body[:2] == b'\x1f\x8b' else body).decode('utf-8-sig'))
         return states, data, None
     except Exception as x:  # any failure means "not checked"
         return states, None, f'{type(x).__name__}: {x}'
+
+
+# Some feeds leave the impact unknown and say it in words instead.
+CLOSED = re.compile(r'\b(road|highway|bridge|route|street) (is |will be |remains )?closed\b|\ball lanes (are |will be )?(closed|blocked)\b|\bfull (road )?closure\b|\bclosed to (all )?(through )?traffic\b', re.I)
+NOT_ROAD = re.compile(r'\bramps?\b|\brest area|\bweigh station|\bwelcome center|\bshoulders? closed', re.I)
+
+
+def full_closure(p, text):
+    if NOT_ROAD.search(text):
+        return False
+    impact = p.get('vehicle_impact')
+    return impact == 'all-lanes-closed' or (impact in (None, 'unknown') and bool(CLOSED.search(text)))
 
 
 def points(geometry):
@@ -86,16 +101,17 @@ def main(path):
             p = f.get('properties') or {}
             core = p.get('core_details') or p
             impacts[p.get('vehicle_impact')] += 1
-            if p.get('vehicle_impact') != 'all-lanes-closed':
+            text = re.sub(r'\s+', ' ', core.get('description') or '').strip()
+            if not full_closure(p, ' '.join(core.get('road_names') or []) + ' ' + text):
                 continue
             start, end, pts = when(p.get('start_date')), when(p.get('end_date')), points(f.get('geometry'))
-            if not pts or not start or start > HORIZON or (end and end < NOW):
+            if len(pts) < 2 or not start or start > HORIZON or (end and end < NOW):
                 continue
             kept.append({'road': ', '.join(core.get('road_names') or []), 'dir': core.get('direction'), 'start': start.isoformat(),
-                         'end': end.isoformat() if end else None, 'text': (core.get('description') or '')[:300], 'pts': pts})
+                         'end': end.isoformat() if end else None, 'text': text[:240], 'pts': pts})
         print(f'{states}: {len(feats)} events, updated {updated}, impacts {dict(impacts)}, kept {len(kept)}')
-        for k in kept[:4]:
-            print('   ', k['road'], '|', k['dir'], '|', k['start'][:16], '->', (k['end'] or '')[:16], '|', len(k['pts']), 'pts |', k['text'][:200].replace('\n', ' '))
+        for k in kept[:60]:
+            print('   ', k['road'], '|', k['dir'], '|', k['start'][:16], '->', (k['end'] or '')[:16], '|', len(k['pts']), 'pts |', k['pts'][0], k['pts'][-1], k['text'][:90])
         checked[states] = updated.isoformat() if updated else None
         out += [dict(k, state=states) for k in kept]
     json.dump({'made': NOW.isoformat(), 'checked': checked, 'closures': out}, open(path, 'w'), separators=(',', ':'))
