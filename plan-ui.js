@@ -90,24 +90,26 @@
     h += packing();
     h += '<section class="panel"><h3>Car bingo</h3><p>Real sights from your route, plates from the states ahead and classic roadside finds. Tap a square when you spot it.</p>' +
       '<div class="bingo" id="bingo"></div><button id="deal" class="noprint" type="button">Deal a new card</button></section>';
+    h += '<section class="panel noprint" id="plates"></section>';
     out.innerHTML = h;
     drawMap();
     fuelNow();
     renderSights();
     deal();
+    renderPlates();
     renderClosures(trip);
   }
 
   // ---------- packing list ----------
 
   // Remembered per trip in this browser.
-  function packKey() { var o = trip.opts; return 'rw-packed:' + [o.from, o.to, o.date].join('|').toLowerCase(); }
-  function packed() { try { return JSON.parse(store(packKey())) || []; } catch (x) { return []; } }
+  function tripKey(what) { var o = trip.opts; return 'rw-' + what + ':' + [o.from, o.to, o.date].join('|').toLowerCase(); }
+  function saved(what) { try { return JSON.parse(store(tripKey(what))) || []; } catch (x) { return []; } }
 
   function packing() {
     var days = trip.plan.days, wx = days.map(function (d) { return d.wx; }).filter(function (w) { return w.low != null && w.high != null; });
     var most = function (k, pick) { var v = wx.map(function (w) { return w[k]; }).filter(function (x) { return x != null; }); return v.length ? pick.apply(null, v) : null; };
-    var done = packed(), missing = days.length - wx.length;
+    var done = saved('packed'), missing = days.length - wx.length;
     var groups = window.RoadwardPacking.pack({ days: days.length, nights: days.length - 1, camp: trip.opts.sleep === 'camp',
       low: most('low', Math.min), high: most('high', Math.max), rain: most('rain', Math.max), snow: most('snow', Math.max) });
     return '<section class="panel" id="packing"><h3>Packing list</h3><p>' + (!wx.length ? (days.some(function (d) { return d.wx.error; }) ? 'The forecast did not load, so this has only the basics. Reload the page to try again.' :
@@ -116,6 +118,17 @@
       '<div class="pack">' + groups.map(function (g) {
         return '<fieldset><legend>' + e(g.title) + '</legend>' + g.items.map(function (x) {
           return '<label><input type="checkbox" data-pack="' + e(x) + '"' + (done.indexOf(x) >= 0 ? ' checked' : '') + '> <span>' + e(x) + '</span></label>'; }).join('') + '</fieldset>'; }).join('') + '</div></section>';
+  }
+
+  // ---------- license plate game ----------
+
+  function renderPlates() {
+    var P = window.RoadwardPlates, found = saved('plates'), home = trip.states[0], n = P.score(found, home);
+    $('plates').innerHTML = '<h3>License plate game</h3><p>Tap a state when you spot its plate. ' + (home ? 'Your start state is worth 1 point, ' : '') + 'Alaska and Hawaii 5, and every other state 2.</p>' +
+      '<p aria-live="polite"><strong>' + e(P.summary(found)) + '</strong>' + (found.length ? ', ' + n + (n === 1 ? ' point' : ' points') : '') + '</p>' +
+      '<div class="plates">' + P.STATES.map(function (s) {
+        return '<button type="button" data-plate="' + s[0] + '" aria-pressed="' + (found.indexOf(s[0]) >= 0) + '">' + e(s[1]) + '</button>'; }).join('') + '</div>' +
+      (found.length ? '<button type="button" id="plates-reset">Start over</button>' : '');
   }
 
   async function renderClosures(mine) {
@@ -337,6 +350,12 @@
     if (b.id === 'share') share(b);
     else if (b.id === 'print') window.print();
     else if (b.id === 'deal') deal();
+    else if (b.id === 'plates-reset') { store(tripKey('plates'), '[]'); renderPlates(); }
+    else if (b.dataset.plate) {
+      store(tripKey('plates'), JSON.stringify(window.RoadwardPlates.toggle(saved('plates'), b.dataset.plate)));
+      renderPlates();
+      out.querySelector('[data-plate="' + b.dataset.plate + '"]').focus({ preventScroll: true });
+    }
     else if (b.id === 'gpx') download(slug + '.gpx', 'application/gpx+xml', X.gpx(trip.plan, allChosen()));
     else if (b.id === 'ics') {
       var by = {};
@@ -371,8 +390,8 @@
   out.addEventListener('change', function (ev) {
     var item = ev.target.dataset.pack;
     if (item) {
-      var done = packed().filter(function (x) { return x !== item; });
-      store(packKey(), JSON.stringify(ev.target.checked ? done.concat(item) : done));
+      var done = saved('packed').filter(function (x) { return x !== item; });
+      store(tripKey('packed'), JSON.stringify(ev.target.checked ? done.concat(item) : done));
       return;
     }
     var n = +ev.target.dataset.night;
