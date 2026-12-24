@@ -60,7 +60,8 @@ def fetch(item):
 
 # Some feeds leave the impact unknown and say it in words instead.
 CLOSED = re.compile(r'\b(road|highway|bridge|route|street) (is |will be |remains )?closed\b|\ball lanes (are |will be )?(closed|blocked)\b|\bfull (road )?closure\b|\bclosed to (all )?(through )?traffic\b', re.I)
-NOT_ROAD = re.compile(r'\bramps?\b|\brest area|\bweigh station|\bwelcome center|\bshoulders? closed|\bcrossroad|\b(RP|OR) (?=\w)', re.I)
+NOT_ROAD = re.compile(r'\bramps?\b|\brest area|\bweigh station|\bwelcome center|\bshoulders? closed|\bcrossroad', re.I)
+SIDE_ROAD = re.compile(r'^(RP|OR) ')   # Missouri's names for ramps and outer roads
 
 
 def full_closure(p, text):
@@ -98,7 +99,7 @@ def main(path):
             impacts[p.get('vehicle_impact')] += 1
             text = re.sub(r'\s+', ' ', core.get('description') or '').strip()
             names = [n.strip() for n in core.get('road_names') or [] if n and n.strip()]
-            if core.get('event_type') == 'detour' or not names:   # detours are drawn as events too
+            if core.get('event_type') == 'detour' or not names or any(SIDE_ROAD.match(n) for n in names):   # detours are drawn as events too
                 continue
             if not full_closure(p, ' '.join(names) + ' ' + text):
                 continue
