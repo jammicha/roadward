@@ -5,7 +5,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var f = $('f'), out = $('out'), statusEl = $('status');
 
-  var SURPRISES = X.SURPRISES;
+  var SURPRISES = X.SURPRISES, Offline = window.RoadwardOffline;
 
   var trip = null;          // { plan, opts, sights, chosen:Set of titles, theme, shown:{day:n} }
   var map, layer, runNo = 0;
@@ -547,6 +547,12 @@
 
   function savedTrips() { try { return JSON.parse(store('rw-trips')) || []; } catch (x) { return []; } }
 
+  function isSaved() {
+    var id = tripKey('trip'), list = savedTrips();
+    for (var i = 0; i < list.length; i++) if (list[i].id === id && Offline.sameTrip(list[i].url, location.search)) return true;
+    return false;
+  }
+
   function saveTrip(btn) {
     var p = trip.plan, last = p.days[p.days.length - 1], url = location.search, id = tripKey('trip');
     var list = savedTrips().filter(function (t) { return t.id !== id; });
@@ -555,6 +561,7 @@
     btn.textContent = savedTrips().some(function (t) { return t.id === id && t.url === url; }) ? 'Saved' : 'Could not save';
     setTimeout(function () { btn.textContent = 'Save trip'; }, 2500);
     showSaved();
+    Offline.forget(id).then(function () { return Offline.keep(id); }).catch(function () { /* the trip is saved either way */ });
   }
 
   function showSaved() {
@@ -562,7 +569,7 @@
     box.hidden = !list.length;
     box.innerHTML = '<h3>Your saved trips</h3><ul class="stays">' + list.map(function (t) {
       return '<li><div><b><a href="plan.html' + e(t.url) + '">' + e(t.title) + '</a></b><small>' + R.fmtDate(t.from) + (t.to !== t.from ? ' to ' + R.fmtDate(t.to) : '') + '</small></div>' +
-        '<div class="links"><button type="button" data-forget="' + e(t.id) + '">Delete</button></div></li>'; }).join('') + '</ul><p class="muted">Saved in this browser only. Use “Share this trip” to open one on another device.</p>';
+        '<div class="links"><button type="button" data-forget="' + e(t.id) + '">Delete</button></div></li>'; }).join('') + '</ul><p class="muted">Saved in this browser only, and they open without a signal. Some phones clear them after a week without a visit, so keep the link from “Share this trip” too.</p>';
   }
 
   $('saved').addEventListener('click', function (ev) {
@@ -570,7 +577,14 @@
     if (!id) return;
     store('rw-trips', JSON.stringify(savedTrips().filter(function (t) { return t.id !== id; })));
     showSaved();
+    Offline.forget(id).catch(function () { /* the listing is gone either way */ });
   });
+
+  function showOffline() { $('offline').hidden = navigator.onLine; }
+  showOffline();
+  window.addEventListener('online', showOffline);
+  window.addEventListener('offline', showOffline);
+  Offline.start();
 
   var sightRows = null;
   function loadSights() {
@@ -595,7 +609,9 @@
       render();
       if (keepNight) { var s = out.querySelector('[data-night="' + keepNight + '"]'); if (s) { s.scrollIntoView({ block: 'center' }); s.focus({ preventScroll: true }); } }
       renderBreaks(mine).catch(function () { /* the plan works without them */ });
-      renderStays(mine).then(function () { if (trip === mine && me === runNo) renderEats(mine); });
+      renderStays(mine).then(function () { if (trip === mine && me === runNo) return renderEats(mine); }).
+        then(function () { if (trip === mine && me === runNo && isSaved()) return Offline.keep(tripKey('trip')); }).
+        catch(function () { /* the plan works without the copies */ });
       try { mine.rows = await rows; mine.sights = X.sightsForPlan(mine.rows, plan); mine.far = X.bigDetours(await rows, plan.coords); } catch (x) { mine.sights = []; mine.sightsFailed = true; }
       if (trip === mine) { renderSights(); deal(); }
     } catch (err) {
