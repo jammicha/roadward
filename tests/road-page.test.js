@@ -47,6 +47,9 @@ const setup = (ahead, bad, ok = true, sights = []) => {
   // a pass is checked and named, even between the other points; without the sights the rest still works
   s = setup(2, k => k === 1, true, [['Icy <Pass>', 'Mountain pass', 39.01, -99.75, 50, '', '']]); await s.run(1, s.asked(480));
   has(s.box.innerHTML, '<li>Snow around 8:30 AM MST near Icy &lt;Pass></li>', 'name the pass, not the nearest town');
+  // two places less than half an hour apart round to the same time: no "until"
+  s = setup(2, k => k === 1 || k === 2, true, [['High Pass', 'Mountain pass', 39.01, -99.75, 50, '', '']]); s.state.trip.plan.T = [0, 1800, 2700, 5400, 7200, 9000, 10800, 12600, 14400]; await s.run(1, s.asked(465));
+  has(s.box.innerHTML, '<ul><li>Snow around 8:30 AM MST near High Pass</li></ul>', 'same rounded time, so no "until": ' + s.box.innerHTML);
   s = setup(2, k => k === 0, true, null); await s.run(1, s.asked(480));
   has(s.box.innerHTML, '<li>Snow around 8:00 AM MST near Alpha, KS</li>');
   s = setup(2, () => true, false); await s.run(1, s.asked(480));
