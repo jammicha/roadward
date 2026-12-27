@@ -19,7 +19,7 @@
 
   function readForm() {
     var d = new FormData(f);
-    return { from: d.get('from').trim(), to: d.get('to').trim(), date: d.get('date'), hours: parseFloat(d.get('hours')), pace: d.get('pace'), sleep: d.get('sleep'), stay: {},
+    return { from: d.get('from').trim(), to: d.get('to').trim(), date: d.get('date'), hours: parseFloat(d.get('hours')), days: parseInt(d.get('days'), 10) || 0, pace: d.get('pace'), sleep: d.get('sleep'), stay: {},
              via: readVias(), back: !!d.get('back'), toNights: Math.max(1, parseInt(d.get('tonights'), 10) || 1) };
   }
 
@@ -52,6 +52,7 @@
 
   function fillForm(o) {
     ['from', 'to', 'date', 'hours', 'pace', 'sleep'].forEach(function (k) { if (o[k]) f.elements[k].value = o[k]; });
+    f.elements.days.value = o.days || '';
     f.elements.back.checked = !!o.back;
     f.elements.tonights.value = o.toNights || 1;
     $('vias').textContent = '';
@@ -62,9 +63,12 @@
   $('add-via').addEventListener('click', function () { viaRow().querySelector('input').focus(); });
   $('vias').addEventListener('click', function (ev) { if (ev.target.closest('.via-remove')) { ev.target.closest('.via').remove(); $('add-via').focus(); } });
   f.elements.back.addEventListener('change', showBack);
+  f.elements.from.addEventListener('change', function () { f.elements.hours.value = 7; });
+  f.elements.to.addEventListener('change', function () { f.elements.hours.value = 7; });
 
   function saveLink() {
-    var o = trip.opts, q = new URLSearchParams({ from: o.from, to: o.to, date: o.date, hours: o.hours, pace: o.pace });
+    var o = trip.opts, q = new URLSearchParams({ from: o.from, to: o.to, date: o.date, pace: o.pace });
+    if (o.days) q.set('days', o.days); else q.set('hours', o.hours);
     if (o.sleep === 'camp') q.set('sleep', 'camp');
     Object.keys(o.stay).forEach(function (k) { q.set('night' + k, o.stay[k]); });
     o.via.forEach(function (v) { q.append('via', v.query + '|' + v.nights + (v.home ? '|home' : '')); });
@@ -91,6 +95,16 @@
     });
   }
 
+  function arrival(p) {
+    var a = p.arrive, day = a.day, longest = 0;
+    p.days.forEach(function (d) { if (d.dayNo <= day && d.duration > longest) longest = d.duration; });
+    var button = function (n) { return '<button type="button" data-days="' + n + '">Get there in ' + (n === 1 ? '1 day' : n + ' days') + '</button>'; };
+    var buttons = day > a.least ? button(day - 1) : '';
+    if (day < a.most) buttons += button(day + 1);
+    return '<div class="arrival"><p>You arrive on day ' + day + ', driving up to ' + shortTime(longest) + ' in a day.' +
+      (a.note ? ' <strong>' + e(a.note) + '</strong>' : '') + '</p><div class="actions noprint">' + buttons + '</div></div>';
+  }
+
   function render() {
     var p = trip.plan, o = trip.opts, h = '';
     var states = trip.states;
@@ -102,6 +116,7 @@
       (states.length > 1 ? '<p class="states">You pass through ' + e(states.join(', ')) + '.</p>' : '') +
       '<div class="actions noprint"><button id="share" class="primary" type="button">Share this trip</button>' +
       '<button id="save" type="button">Save trip</button><button id="ics" type="button">Add to calendar</button><button id="gpx" type="button">Download GPX</button><button id="print" type="button">Print</button></div></div>';
+    h += arrival(p);
     if (p.warnings.length) h += '<div class="warn"><strong>Check before you rely on this:</strong><ul>' + p.warnings.map(function (x) { return '<li>' + e(x) + '</li>'; }).join('') + '</ul></div>';
     h += '<div id="closures"><p class="states">Checking for closed roads…</p></div>';
     h += '<div id="map"></div>';
@@ -471,6 +486,10 @@
       var n = +b.closest('.far').id.slice(3);
       trip.chosen.add(b.dataset.far);
       renderDaySights(n); saveLink(); drawSights();
+    } else if (b.dataset.days) {
+      var copy = Object.assign({}, trip.opts, { days: +b.dataset.days, stay: {} });
+      fillForm(copy);
+      run(copy, trip.chosen);
     } else if (b.closest('.bingo')) {
       b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
     }
@@ -510,6 +529,7 @@
   // Staying longer in a town the planner picked turns it into one of the traveller's own stops.
   function setNights(n, nights) {
     var d = trip.plan.days[n - 1], o = Object.assign({}, trip.opts, { stay: {}, via: trip.opts.via.map(function (v) { return Object.assign({}, v); }) });
+    if (o.days && d.dayNo < trip.plan.arrive.day) o.days = trip.plan.arrive.day + nights - d.to.nights;
     if (d.to.turn) o.toNights = nights;
     else if (d.to.own != null) o.via[d.to.own].nights = nights;
     else {
@@ -589,7 +609,7 @@
   $('surprise').addEventListener('click', function () {
     var s, now = f.elements.to.value;
     do s = SURPRISES[Math.floor(Math.random() * SURPRISES.length)]; while (s[1] === now);
-    f.elements.from.value = s[0]; f.elements.to.value = s[1]; f.elements.hours.value = s[2];
+    f.elements.from.value = s[0]; f.elements.to.value = s[1]; f.elements.hours.value = s[2]; f.elements.days.value = '';
     $('vias').textContent = '';
     run(readForm());
   });
@@ -597,7 +617,7 @@
   // ---------- open from a link ----------
 
   var q = new URLSearchParams(location.search), today = new Date().toISOString().slice(0, 10);
-  ['from', 'to', 'hours'].forEach(function (k) { if (q.get(k)) f.elements[k].value = q.get(k); });
+  ['from', 'to', 'hours', 'days'].forEach(function (k) { if (q.get(k)) f.elements[k].value = q.get(k); });
   f.elements.date.value = q.get('date') || R.addDays(today, 7);
   if (q.get('pace') === 'over10') f.elements.pace.value = 'over10';
   if (q.get('sleep') === 'camp') f.elements.sleep.value = 'camp';

@@ -8,6 +8,8 @@
 .facts b { color:var(--ink); }
 .states { margin:12px 0 0; }
 .actions { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 0; }
+.arrival { margin:14px 0 0; }
+.arrival .actions { margin-top:8px; }
 #map { height:380px; border-radius:12px; border:1px solid var(--line); margin:16px 0 0; z-index:0; }
 .warn { background:var(--warn); border-radius:8px; padding:10px 14px; margin:14px 0 0; }
 .warn ul { margin:.3em 0 0; padding-left:1.2em; }
