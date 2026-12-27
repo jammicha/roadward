@@ -305,18 +305,30 @@
     box.querySelectorAll('img').forEach(function (im) { im.addEventListener('error', function () { im.remove(); }); });
   }
 
+  // Answers to forecast addresses, so an edited trip does not ask again for a day that did not change.
+  var roadSeen = {};
+
   // The forecast for one day's drive, fetched once and kept for the whole trip.
   function roadForecast(mine, n) {
     if (mine.road[n]) return mine.road[n];
     var p = mine.plan, d = p.days[n - 1];
-    var pts = Road.points(p.T, p.coords, d.from.idx, d.to.idx);
     var today = new Date().toISOString().slice(0, 10);
     var to = R.addDays(d.date, 2), cap = R.addDays(today, 15);
     if (to > cap) to = cap;
-    var pr = fetch(Road.url(pts, d.date, to)).then(function (r) {
-      if (!r.ok) return null;
-      return r.json().then(function (answer) { return { points: pts, answer: answer }; });
-    }).catch(function () { return null; });
+    var pr = loadSights().catch(function () { return []; }).then(function (rows) {
+      var pts = Road.points(p.T, p.coords, d.from.idx, d.to.idx, Road.passes(rows, p.coords, d.from.idx, d.to.idx, R.km));
+      var url = Road.url(pts, d.date, to);
+      if (!roadSeen[url]) {
+        roadSeen[url] = fetch(url).then(function (r) {
+          if (!r.ok) return null;
+          return r.json();
+        }).catch(function () { return null; });
+      }
+      return roadSeen[url].then(function (answer) {
+        if (answer == null) { delete roadSeen[url]; return null; }
+        return { points: pts, answer: answer };
+      });
+    });
     mine.road[n] = pr;
     return pr;
   }
@@ -335,10 +347,11 @@
     var when = Times.moments(asked, fc.points.map(function (p) { return p.into; }));
     var list = Road.dangers(fc.answer, when);
     if (!list) { box.innerHTML = '<p class="muted">The forecast for the road did not load. Reload the page to try again.</p>'; return; }
-    if (!list.length) { box.innerHTML = '<p class="muted">No snow, ice, storms, fog or strong wind in the forecast for the road at the times you pass.</p>'; return; }
+    if (!list.length) { box.innerHTML = '<p class="muted">No snow, ice, storms, fog or strong wind in the forecast. We checked about every 15 minutes of driving and at the mountain passes on our list. Check again the morning you leave.</p>'; return; }
     var round = function (ms) { return Math.round(ms / 1800000) * 1800000; };
     var fmt = function (ms) { return new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: asked.fromTz, timeZoneName: 'short' }).replace(/\u202f/g, ' '); };
     var place = function (pt) {
+      if (pt.name) return e(pt.name);
       var best = null, bestD = Infinity;
       for (var i = 0; i < towns.length; i++) {
         var t = towns[i];
