@@ -41,7 +41,7 @@ function store(clone, own, url, request) {
     return cache.put(request, clone).then(function () {
       return cache.keys().then(function (keys) {
         var old = keys.slice(0, Math.max(0, keys.length - KEEP));
-        return Promise.all(old.map(function (k) { return cache.delete(k.url); }));
+        return Promise.all(old.map(function (k) { return cache.delete(k); }));
       });
     });
   }).catch(function () {});
