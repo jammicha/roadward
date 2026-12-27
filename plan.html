@@ -26,6 +26,12 @@
     <label class="wide">Start <input name="from" list="towns" required placeholder="Kansas City, MO" autocomplete="off"></label>
     <label class="wide">Destination <input name="to" list="towns" required placeholder="Salt Lake City, UT" autocomplete="off"></label>
   </div>
+  <div id="vias"></div>
+  <div class="row extras-row">
+    <button id="add-via" type="button">Add a stop on the way</button>
+    <label class="check"><input name="back" type="checkbox"> <span>Plan the drive home too</span></label>
+    <label id="to-nights" class="inline" hidden>Nights at the destination <input name="tonights" type="number" min="1" max="14" value="1"></label>
+  </div>
   <div class="row">
     <label>First day <input name="date" type="date" required></label>
     <label>Most hours a day <input name="hours" type="number" min="1" max="14" step="0.5" value="7" required></label>
@@ -36,6 +42,7 @@
 </form>
 <datalist id="towns"></datalist>
 
+<section id="saved" class="panel" hidden></section>
 <div id="status" role="status" aria-live="polite"></div>
 <div id="out"></div>
 </main>

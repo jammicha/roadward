@@ -129,11 +129,12 @@
   function sanityWarnings(plan, hours) {
     var w = [];
     plan.days.forEach(function (d) {
+      var no = d.dayNo || d.n;
       var mph = (d.distance / 1609.344) / (d.duration / 3600);
-      if (d.duration > hours * 3600 * 1.05) w.push('Day ' + d.n + ' runs ' + fmtDuration(d.duration) + ', over your ' + hours + '-hour limit.');
-      if (d.duration > 1200 && (mph < 25 || mph > 80)) w.push('Day ' + d.n + ' averages ' + Math.round(mph) + ' mph, which looks wrong. Check the route before relying on it.');
+      if (d.duration > hours * 3600 * 1.05) w.push('Day ' + no + ' runs ' + fmtDuration(d.duration) + ', over your ' + hours + '-hour limit.');
+      if (d.duration > 1200 && (mph < 25 || mph > 80)) w.push('Day ' + no + ' averages ' + Math.round(mph) + ' mph, which looks wrong. Check the route before relying on it.');
       if (d.to.offKm > 5) w.push(d.to.name + ' is about ' + Math.round(d.to.offKm / 1.609) + ' mi off the route; allow a few extra minutes to reach it.');
-      if (d.to.unnamed && d.n < plan.days.length) w.push('No town was found near night ' + d.n + ' (' + d.to.name + '). Check the map for the nearest place to stay.');
+      if (d.to.unnamed && d.n < plan.days.length) w.push('No town was found at the end of day ' + no + ' (' + d.to.name + '). Check the map for the nearest place to stay.');
     });
     var sum = plan.days.reduce(function (a, d) { return a + d.distance; }, 0);
     var direct = plan.routeDistance;
@@ -312,67 +313,100 @@
     return townsCache;
   }
 
-  async function buildPlan(opts, progress) {
-    progress = progress || function () {};
-    var today = new Date().toISOString().slice(0, 10);
-    progress('Finding ' + opts.from + '…');
-    var known = await loadTowns(opts);
-    var start = findTown(known, opts.from) || await geocode(opts.from);
-    progress('Finding ' + opts.to + '…');
-    var end = findTown(known, opts.to) || await geocode(opts.to);
-    progress('Getting the route…');
-    var whole = await route([start, end], true);
-    var r0 = whole.routes[0], ann = r0.legs[0].annotation, coords = r0.geometry.coordinates;
-    var factor = SPEED_FACTOR / (PACE[opts.pace] || 1);
-    var cum = cumulative(ann.duration, ann.distance, factor), T = cum.T, D = cum.D;
-    var limit = opts.hours * 3600, days = numDays(T[T.length - 1], opts.hours), picks = [];
-    if (days > 1) {
-      progress('Finding towns along the route…');
-      var cands = townsNearRoute(known, coords, MAX_TOWN_KM);
-      var misses = function (p) { return p.filter(function (s) { return s.fallback; }).length; };
-      var choose = function () {
-        var a = chooseStops(cands, T, days, limit, opts.stay);
-        if (!misses(a)) return a;
-        var more = chooseStops(cands, T, days + 1, limit, opts.stay);
-        return misses(more) < misses(a) ? more : a;
-      };
+  // One stretch of the route between two places the traveller asked to sleep (or the ends of the
+  // trip). Returns its overnight picks with idx counted from the start of the whole route.
+  // n0 is how many nights come before it, so opts.stay keeps counting over the whole trip.
+  async function planStretch(known, coords, T, i0, i1, opts, n0, progress) {
+    var part = coords.slice(i0, i1 + 1), t = T.slice(i0, i1 + 1).map(function (x) { return x - T[i0]; });
+    var limit = opts.hours * 3600, days = numDays(t[t.length - 1], opts.hours), pins = {};
+    if (days < 2) return [];
+    Object.keys(opts.stay || {}).forEach(function (k) { pins[k - n0] = opts.stay[k]; });
+    progress('Finding towns along the route…');
+    var cands = townsNearRoute(known, part, MAX_TOWN_KM);
+    var misses = function (p) { return p.filter(function (s) { return s.fallback; }).length; };
+    var choose = function () {
+      var a = chooseStops(cands, t, days, limit, pins);
+      if (!misses(a)) return a;
+      var more = chooseStops(cands, t, days + 1, limit, pins);
+      return misses(more) < misses(a) ? more : a;
+    };
+    var picks = choose();
+    // Look up lodging in each chosen town. One with little or nothing gets a penalty and the nights are chosen again.
+    for (var tries = 0; opts.beds && tries < 4 + 2 * days; tries++) {
+      var next = picks.filter(function (s) { return !s.fallback && !s.pinned && s.beds == null; })[0];
+      if (!next) break;
+      progress('Checking for places to stay in ' + next.name + '…');
+      var found = null;
+      try { found = await opts.beds(next, part); } catch (e) { /* the page reports it later */ }
+      if (found == null) break;
+      cands.forEach(function (c) { if (c.name === next.name && c.idx === next.idx) c.beds = found; });
       picks = choose();
-      // Look up lodging in each chosen town. One with little or nothing gets a penalty and the nights are chosen again.
-      for (var tries = 0; opts.beds && tries < 4 + 2 * days; tries++) {
-        var next = picks.filter(function (s) { return !s.fallback && !s.pinned && s.beds == null; })[0];
-        if (!next) break;
-        progress('Checking for places to stay in ' + next.name + '…');
-        var found = null;
-        try { found = await opts.beds(next, coords); } catch (e) { /* the page reports it later */ }
-        if (found == null) break;
-        cands.forEach(function (c) { if (c.name === next.name && c.idx === next.idx) c.beds = found; });
-        picks = choose();
-      }
-      for (var k = 0; k < picks.length; k++) {
-        if (!picks[k].fallback) continue;
-        var c = coords[picks[k].idx];
-        progress('Naming the stop for night ' + (k + 1) + '…');
+    }
+    for (var k = 0; k < picks.length; k++) {
+      if (picks[k].fallback) {
+        var c = part[picks[k].idx];
+        progress('Naming the stop for night ' + (n0 + k + 1) + '…');
         var near = await nearestTown({ lat: c[1], lon: c[0] });
         picks[k] = { name: near.name, lat: c[1], lon: c[0], idx: picks[k].idx, offKm: 0, unnamed: true, alternatives: [] };
       }
+      picks[k].idx += i0;
+      picks[k].nights = 1;
     }
-    var startStop = { name: start.name, lat: start.lat, lon: start.lon, idx: 0, offKm: 0 };
-    var endStop = { name: end.name, lat: end.lat, lon: end.lon, idx: T.length - 1, offKm: 0 };
-    var all = [startStop].concat(picks, [endStop]);
-    var out = { start: start, end: end, total: whole, today: today, days: [], geometry: r0.geometry, stops: all,
-                routeDistance: r0.distance, routeDuration: T[T.length - 1], speedFactor: factor,
-                google: googleUrl(all), coords: coords, T: T, D: D };
+    return picks;
+  }
+
+  // opts.via: the traveller's own stops in driving order, [{ query, nights, home }]; 0 nights means
+  // drive through, home means on the way back.
+  // opts.back: drive home again after opts.toNights nights at the destination.
+  async function buildPlan(opts, progress) {
+    progress = progress || function () {};
+    var today = new Date().toISOString().slice(0, 10), known = await loadTowns(opts);
+    var find = async function (q) { progress('Finding ' + q + '…'); return findTown(known, q) || geocode(q); };
+    var start = await find(opts.from), via = [];
+    for (var v = 0; v < (opts.via || []).length; v++) {
+      if (opts.via[v].home && !opts.back) continue;
+      via.push(Object.assign({}, await find(opts.via[v].query), { nights: opts.via[v].nights, home: opts.via[v].home, own: v }));
+    }
+    var end = await find(opts.to), points = [start].concat(via.filter(function (p) { return !p.home; }));
+    if (opts.back) points.push(Object.assign({}, end, { nights: Math.max(1, opts.toNights || 1), turn: true }));
+    else points.push(end);
+    if (opts.back) points = points.concat(via.filter(function (p) { return p.home; }), [start]);
+    for (var q = 1; q < points.length; q++) {
+      if (km(points[q].lat, points[q].lon, points[q - 1].lat, points[q - 1].lon) < 1) throw new Error(points[q].name + ' is in the trip twice in a row. Please change one of them.');
+    }
+    progress('Getting the route…');
+    var whole = await route(points, true), r0 = whole.routes[0], coords = r0.geometry.coordinates;
+    var factor = SPEED_FACTOR / (PACE[opts.pace] || 1), dur = [], dist = [], at = [0];
+    r0.legs.forEach(function (l) {
+      dur = dur.concat(l.annotation.duration); dist = dist.concat(l.annotation.distance);
+      at.push(dur.length);
+    });
+    var cum = cumulative(dur, dist, factor), T = cum.T, D = cum.D;
+    var all = [{ name: start.name, lat: start.lat, lon: start.lon, idx: 0, offKm: 0 }], passing = [];
+    for (var i = 1; i < points.length; i++) {
+      var pt = points[i], last = i === points.length - 1;
+      var stop = { name: pt.name, lat: pt.lat, lon: pt.lon, idx: at[i], offKm: 0, nights: last ? 0 : pt.nights, own: pt.own, turn: pt.turn, alternatives: [] };
+      if (!last && !pt.nights) { passing.push(stop); continue; }
+      var before = all[all.length - 1];
+      all = all.concat(await planStretch(known, coords, T, before.idx, stop.idx, opts, all.length - 1, progress), [stop]);
+    }
+    var out = { start: start, end: end, back: !!opts.back, title: start.name + ' to ' + end.name + (opts.back ? ' and back' : ''), total: whole, today: today, days: [],
+                geometry: r0.geometry, stops: all, routeDistance: r0.distance, routeDuration: T[T.length - 1], speedFactor: factor, coords: coords, T: T, D: D };
     progress('Checking the weather for each stop…');
-    var startTz = timezone(start);
+    var startTz = timezone(start), dayNo = 1;
     for (var d = 0; d < all.length - 1; d++) {
-      var date = addDays(opts.date, d), from = all[d], to = all[d + 1];
+      var date = addDays(opts.date, dayNo - 1), from = all[d], to = all[d + 1];
+      var through = passing.filter(function (p) { return p.idx > from.idx && p.idx < to.idx; });
       out.days.push({
-        n: d + 1, date: date, from: from, to: to,
+        n: d + 1, dayNo: dayNo, date: date, from: from, to: to, via: through,   // n counts driving days, dayNo calendar days
         distance: D[to.idx] - D[from.idx], duration: T[to.idx] - T[from.idx],
-        query: osrmUrl([from, to], false),
-        wx: await weather(to, date, today)
+        query: osrmUrl([from].concat(through, [to]), false),
+        wx: await weather(to, date, today), free: []   // free: days spent there without a drive
       });
+      for (var x = 1; x < to.nights; x++) out.days[d].free.push({ dayNo: dayNo + x, date: addDays(date, x), wx: await weather(to, addDays(date, x), today) });
+      dayNo += Math.max(1, to.nights || 0);
     }
+    out.totalDays = dayNo - 1;
     out.startTz = await startTz;
     out.warnings = sanityWarnings(out, opts.hours);
     return out;

@@ -76,6 +76,25 @@ assert.deepStrictEqual(X.closuresOnRoute([
 assert.ok(X.sameRoad('I-35', ' I 35 ') && X.sameRoad('Kilpatrick Bridge Rd', ' Kilpatrick Bridge Road') && X.sameRoad('Anything', '  '));
 assert.ok(!X.sameRoad('Outer Rd 5', ' I 70 '));
 
+// ---- closures on a round trip: the same road counts on both days, each in its own direction
+const there = coords.slice(0, 51), loop = there.concat(there.slice(0, 50).reverse());
+const roundTrip = { coords: loop, D: loop.map((_, i) => i * 1703.6), days: [{ n: 1, date: '2026-12-28', from: { idx: 0 }, to: { idx: 50 } }, { n: 2, date: '2026-12-29', from: { idx: 50 }, to: { idx: 100 } }] };
+const early = [[-100.6, 40.0001], [-100.5, 40.0001]];
+assert.deepStrictEqual(X.closuresOnRoute([shut('US 1', 'eastbound', early), shut('US 2', 'westbound', early)], roundTrip).map(f => f.closure.road + ' day ' + f.day), ['US 1 day 1', 'US 2 day 2']);
+
+// ---- breaks: about every two hours, bigger towns preferred, and long empty stretches named
+const drive = { coords, D: coords.map((_, i) => i * 3600), T: coords.map((_, i) => i * 160) };
+const wholeDay = { from: { name: 'A', idx: 0 }, to: { name: 'B', idx: 100 }, duration: 16000 };
+const b = X.breaks(drive, wholeDay, [['Small', 'KS', 40, -100.34, 0], ['Big', 'KS', 40, -100.3, 1], ['Off', 'KS', 40.07, -99.7, 1]]);
+assert.deepStrictEqual(b.stops.map(x => x.name), ['Big, KS']);   // Off is too far from the road for a quick stop
+assert.deepStrictEqual(b.gaps.map(g => g.name + ' > ' + g.next), ['Off, KS > B']);
+assert.deepStrictEqual(X.breaks(drive, { ...wholeDay, duration: 7000 }, []).stops, []);
+
+// ---- calendar: the days spent in one place and what was booked
+const cal = X.ics({ days: [{ n: 1, date: '2026-12-28', from: { name: 'A' }, to: { name: 'B, UT', lat: 1, lon: 1, nights: 3 }, distance: 1, duration: 60 }] }, {}, 'https://x.example', { 'B, UT': 'Inn 42' }).replace(/\r\n /g, '');
+assert.ok(cal.includes('Booked: Inn 42') && cal.includes('SUMMARY:In B\\, UT') && cal.includes('DTSTART;VALUE=DATE:20261229\r\nDTEND;VALUE=DATE:20261231'));
+assert.ok(X.bookingUrl('X', '2026-12-31', 3).includes('checkout=2027-01-03'));
+
 // ---- sunset against published times (Open-Meteo: Cheyenne Dec 22, 2026 is 4:34 PM MST = 23:34 UTC)
 assert.ok(Math.abs(X.sunset('2026-12-22', 41.11, -104.81) - Date.parse('2026-12-22T23:34:00Z')) < 3 * 60000);
 assert.strictEqual(X.sunset('2026-06-21', 71.3, -156.8), null);
