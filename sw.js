@@ -14,6 +14,7 @@ var SHELL = [
   'site.css',
   'plan.css',
   'days.js',
+  'day-times.js',
   'planner.js',
   'extras.js',
   'packing.js',

@@ -5,7 +5,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var f = $('f'), out = $('out'), statusEl = $('status');
 
-  var SURPRISES = X.SURPRISES, Offline = window.RoadwardOffline;
+  var SURPRISES = X.SURPRISES, Offline = window.RoadwardOffline, Times = window.RoadwardTimes;
 
   var trip = null;          // { plan, opts, sights, chosen:Set of titles, theme, shown:{day:n} }
   var map, layer, runNo = 0;
@@ -19,7 +19,7 @@
 
   function readForm() {
     var d = new FormData(f);
-    return { from: d.get('from').trim(), to: d.get('to').trim(), date: d.get('date'), hours: parseFloat(d.get('hours')), days: parseInt(d.get('days'), 10) || 0, pace: d.get('pace'), sleep: d.get('sleep'), stay: {},
+    return { from: d.get('from').trim(), to: d.get('to').trim(), date: d.get('date'), hours: parseFloat(d.get('hours')), days: parseInt(d.get('days'), 10) || 0, pace: d.get('pace'), sleep: d.get('sleep'), stay: {}, leave: {},
              via: readVias(), back: !!d.get('back'), toNights: Math.max(1, parseInt(d.get('tonights'), 10) || 1) };
   }
 
@@ -71,6 +71,7 @@
     if (o.days) q.set('days', o.days); else q.set('hours', o.hours);
     if (o.sleep === 'camp') q.set('sleep', 'camp');
     Object.keys(o.stay).forEach(function (k) { q.set('night' + k, o.stay[k]); });
+    Object.keys(o.leave || {}).forEach(function (k) { q.set('leave' + k, o.leave[k]); });
     o.via.forEach(function (v) { q.append('via', v.query + '|' + v.nights + (v.home ? '|home' : '')); });
     if (o.back) { q.set('back', '1'); q.set('tonights', o.toNights); }
     trip.chosen.forEach(function (t) { q.append('see', t); });
@@ -133,7 +134,7 @@
         (d.wx.url ? ' <a class="muted" href="' + e(d.wx.url) + '">Source</a>' : '') + '</li></ul>' +
         (d.wx.snow >= 0.5 || d.wx.low <= 15 ? '<p class="icy"><strong>Winter roads possible.</strong> Check for closures the morning you leave: <a href="https://www.fhwa.dot.gov/trafficinfo/">road conditions by state</a>.</p>' : '') +
         '<div class="actions noprint"><a class="btn" id="nav' + n + '" target="_blank" rel="noopener">Open day ' + d.dayNo + ' in Google Maps</a></div>' +
-        '<div id="breaks' + n + '"></div>' +
+        '<div id="times' + n + '"></div><div id="breaks' + n + '"></div>' +
         '<h4>Worth pulling over for</h4><div id="sights' + n + '"><p class="muted">Looking for sights…</p></div><p class="far" id="far' + n + '"></p>';
       if (!last) {
         h += '<div class="night"><h4>Sleep ' + (d.to.nights > 1 ? d.to.nights + ' nights ' : '') + 'in ' + e(d.to.name) + '</h4><div class="night-set noprint">' + swap(d, n) + stayLength(d, n) + '</div></div>' +
@@ -248,6 +249,8 @@
       if (b.gaps.length) h += '<p class="icy"><strong>Fill up first.</strong> ' + b.gaps.map(function (g) {
         return 'After ' + e(g.name) + ' the next town of 1,000 people or more is ' + e(g.next) + ', ' + R.fmtMiles(g.meters) + ' miles on.'; }).join(' ') + '</p>';
       $('breaks' + d.n).innerHTML = h;
+      mine.breaks[d.n] = b.stops;
+      refreshDay(d.n);
     });
   }
 
@@ -302,6 +305,30 @@
     box.querySelectorAll('img').forEach(function (im) { im.addEventListener('error', function () { im.remove(); }); });
   }
 
+  // The day on the clock: when to leave and when you reach each stop.
+  function dayTimes(n, L, det) {
+    if (!L) return '';
+    var p = trip.plan, d = p.days[n - 1], into = function (s) { return p.T[s.idx] - p.T[d.from.idx]; };
+    var stops = (trip.breaks[n] || []).map(function (s) { return { name: s.name, into: into(s), kind: 'break' }; })
+      .concat(chosenFor(n).concat(d.via).map(function (s) { return { name: s.name, into: into(s), kind: 'stop' }; }));
+    var leave = trip.opts.leave && trip.opts.leave[n] || 480;
+    var T = Times.times({
+      date: d.date, leave: leave, fromTz: n === 1 ? p.startTz : p.days[n - 2].wx.tz, toTz: d.wx.tz,
+      drive: d.duration, breaksMin: L.breaksMin, extraSec: det ? det.duration : 0, stops: stops,
+      sunset: X.sunset(d.date, d.to.lat, d.to.lon)
+    });
+    if (!T) return '';
+    var options = Times.leaveOptions().map(function (o) {
+      return '<option value="' + o[0] + '"' + (o[0] === leave ? ' selected' : '') + '>' + e(o[1]) + '</option>';
+    }).join('');
+    var rows = T.rows.map(function (r) {
+      return '<li><b>' + e(r.time) + '</b><span>' + e(r.name) + ' <small>' + r.stay + ' minutes</small></span></li>';
+    });
+    rows.push('<li><b>' + e(T.arrive) + '</b><span>Arrive in ' + e(d.to.name) +
+      (T.nextDay ? ' <small>after midnight</small>' : T.dark ? ' <small>after sunset</small>' : '') + '</span></li>');
+    return '<h4>Your day by the clock</h4><label class="leave">Leave at <select data-leave="' + n + '">' + options + '</select></label><ul class="times">' + rows.join('') + '</ul>';
+  }
+
   // Everything about a day that depends on the sights added to it.
   function refreshDay(n) {
     var p = trip.plan, d = p.days[n - 1], chosen = chosenFor(n), mine = trip;
@@ -310,6 +337,7 @@
       var stopCount = chosen.length + d.via.length, stopSec = stopCount * 2700;
       $('extra' + n).textContent = !chosen.length ? '' : det ? ', plus ' + R.fmtMiles(det.distance) + ' miles and ' + shortTime(det.duration) + ' for your ' + (chosen.length === 1 ? 'stop' : chosen.length + ' stops') : ', plus your stops';
       var L = X.daylight(d, n === 1 ? p.startTz : p.days[n - 2].wx.tz, stopSec + (det ? det.duration : 0)), li = $('light' + n);
+      $('times' + n).innerHTML = dayTimes(n, L, det);
       if (!L) { li.hidden = true; return; }
       li.hidden = false;
       var allow = [L.breaksMin ? L.breaksMin + ' minutes of breaks' : '', stopCount ? '45 minutes at ' + (stopCount === 1 ? 'your stop' : 'each stop') : ''].filter(Boolean).join(' and ');
@@ -510,6 +538,16 @@
       store(tripKey('booked'), JSON.stringify(notes));
       return;
     }
+    if (ev.target.dataset.leave) {
+      var day = +ev.target.dataset.leave;
+      if (!trip.opts.leave) trip.opts.leave = {};
+      trip.opts.leave[day] = +ev.target.value;
+      saveLink();
+      refreshDay(day);
+      var sel = $('times' + day).querySelector('select');
+      if (sel) sel.focus();
+      return;
+    }
     if (ev.target.dataset.nights) { setNights(+ev.target.dataset.nights, +ev.target.value); return; }
     var n = +ev.target.dataset.night;
     if (!n || !ev.target.value) return;
@@ -603,7 +641,7 @@
       var plan = await R.buildPlan(Object.assign({ beds: function (stop, coords) { return X.countStays(stop, opts.sleep, coords); } }, opts), status);
       if (me !== runNo) return;
       status('');
-      trip = { plan: plan, states: X.statesCrossed(plan.coords, await outlines), opts: opts, sights: null, chosen: new Set(chosen || []), theme: trip && keepNight ? trip.theme : '', shown: {}, listed: {}, detourKey: {} };
+      trip = { plan: plan, states: X.statesCrossed(plan.coords, await outlines), opts: opts, sights: null, chosen: new Set(chosen || []), theme: trip && keepNight ? trip.theme : '', shown: {}, listed: {}, detourKey: {}, breaks: {} };
       var mine = trip;
       saveLink();
       render();
@@ -645,6 +683,7 @@
   else if (q.get('from') && q.get('to')) {
     var o = readForm();
     q.forEach(function (v, k) { var m = /^night(\d+)$/.exec(k); if (m) o.stay[m[1]] = v; });
+    q.forEach(function (v, k) { var m = /^leave(\d+)$/.exec(k); if (m) { var x = +v; if (x >= 240 && x <= 1200) o.leave[m[1]] = x; } });
     run(o, q.getAll('see'));
   }
 })();
