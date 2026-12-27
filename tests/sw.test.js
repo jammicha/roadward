@@ -7,7 +7,8 @@ const key = r => new URL(typeof r === 'string' ? r : r.url, BASE).href;
 const find = (box, r, o = {}) => { const cut = u => o.ignoreSearch ? u.split('?')[0] : u, k = Object.keys(box).find(u => cut(u) === cut(key(r))); return k && box[k]; };
 const open = async n => { const b = boxes[n] = boxes[n] || {}; return {
   addAll: async l => l.forEach(u => { b[key(u)] = res('first copy'); }), put: async (r, v) => { delete b[key(r)]; b[key(r)] = v; }, match: async (r, o) => find(b, r, o),
-  keys: async () => Object.keys(b).map(url => ({ url })), delete: async r => delete b[key(r)] }; };
+  keys: async () => Object.keys(b).map(url => ({ url })), // Town lookups vary by language, and a browser deletes such an answer only when given the stored request, not its address.
+  delete: async r => !(typeof r === 'string' && /nominatim/.test(r)) && delete b[key(r)] }; };
 let net, slow = false;
 const self = { addEventListener: (n, f) => { on[n] = f; }, skipWaiting() {}, clients: { claim() {} } };
 vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), { self, URL, Promise, console, location: new URL(BASE + 'sw.js'), fetch: r => net(r), clearTimeout() {},
@@ -59,5 +60,7 @@ const get = url => fire('fetch', { url, method: 'GET' });
   for (let i = 0; i < 230; i++) await get('https://api.open-meteo.com/v1/forecast?day=' + i);   // only the 200 newest stay
   const left = Object.keys(boxes['rw-recent']);
   assert.ok(left.length === 200 && left[199].endsWith('day=229') && !left.includes(api + '?steps=true'), 'rw-recent holds ' + left.length);
+  for (let i = 0; i < 230; i++) await get('https://nominatim.openstreetmap.org/search?q=' + i);
+  assert.strictEqual(Object.keys(boxes['rw-recent']).length, 200, 'old town lookups are never cleared: give cache.delete the stored request itself');
   console.log('sw tests passed');
 })().catch(e => { console.error(e.stack); process.exit(1); });
