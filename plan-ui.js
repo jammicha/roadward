@@ -364,7 +364,7 @@
     var items = list.map(function (dg) {
       var p0 = place(fc.points[dg.first]), p1 = place(fc.points[dg.last]);
       var li = e(dg.kind) + ' around ' + e(fmt(round(when[dg.first]))) + ' near ' + p0;
-      if (p0 !== p1) li += ', until about ' + e(fmt(round(when[dg.last]))) + ' near ' + p1;
+      if (p0 !== p1 && round(when[dg.first]) !== round(when[dg.last])) li += ', until about ' + e(fmt(round(when[dg.last]))) + ' near ' + p1;
       return '<li>' + li + '</li>';
     }).join('');
     box.innerHTML = '<div class="icy"><strong>Weather on the road.</strong><ul>' + items + '</ul>Leaving earlier or later can change this. Check again the morning you leave.</div>';
