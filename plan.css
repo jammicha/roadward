@@ -89,3 +89,4 @@
 .night-set { display:flex; flex-wrap:wrap; gap:8px 16px; }
 .booked { margin:0 0 14px; max-width:520px; }
 @media print { #saved { display:none !important; } .booked input { border:0; padding:0; min-height:0; } .booked input:placeholder-shown { display:none; } }
+#status.floating:not(:empty) { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:1200; margin:0; padding:10px 16px; width:max-content; max-width:calc(100vw - 32px); background:var(--ink); color:#fff; border-radius:8px; }

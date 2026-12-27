@@ -6,6 +6,7 @@
   var OSRM = 'https://router.project-osrm.org/route/v1/driving/';
   var NOMINATIM = 'https://nominatim.openstreetmap.org/';
   var METEO = 'https://api.open-meteo.com/v1/forecast';
+  var WX_FIELDS = '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=auto';
   var FORECAST_DAYS = 16; // Open-Meteo serves 16 days of daily forecast
 
   // ---------- pure helpers (tested in node) ----------
@@ -193,8 +194,7 @@
 
   function meteoUrl(p, date) {
     return METEO + '?latitude=' + p.lat.toFixed(4) + '&longitude=' + p.lon.toFixed(4) +
-      '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum' +
-      '&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=auto&start_date=' + date + '&end_date=' + date;
+      WX_FIELDS + '&start_date=' + date + '&end_date=' + date;
   }
 
   // ---------- network ----------
@@ -202,7 +202,15 @@
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   var lastNominatim = 0;
 
-  async function nominatim(path) {
+  // One request at a time, in the order asked.
+  var queue = Promise.resolve();
+  function nominatim(path) {
+    var mine = queue.then(function () { return askNominatim(path); });
+    queue = mine.catch(function () { /* the caller hears about it */ });
+    return mine;
+  }
+
+  async function askNominatim(path) {
     // Nominatim's usage policy allows at most one request per second.
     var wait = lastNominatim + 1100 - Date.now();
     if (wait > 0) await sleep(wait);
@@ -274,22 +282,31 @@
     return j;
   }
 
-  async function weather(p, date, today) {
-    var ahead = daysBetween(today, date);
-    if (ahead < 0 || ahead >= FORECAST_DAYS) return { unavailable: true, ahead: ahead, tz: await timezone(p) };
-    var url = meteoUrl(p, date);
-    try {
-      var j = null;
-      for (var attempt = 0; attempt < 3 && !(j && j.daily); attempt++) {
+  // A weather request that hangs must not hold up the whole plan.
+  function quickFetch(url) { return fetch(url, AbortSignal.timeout ? { signal: AbortSignal.timeout(5000) } : {}); }
+
+  // The whole 16-day forecast for a place, asked for once, so changing a trip doesn't ask again.
+  function forecast(p) {
+    var url = METEO + '?latitude=' + p.lat.toFixed(4) + '&longitude=' + p.lon.toFixed(4) + WX_FIELDS + '&forecast_days=' + FORECAST_DAYS;
+    return remember('wx:' + url, async function () {
+      for (var attempt = 0; attempt < 3; attempt++) {
         if (attempt) await sleep(1000 * attempt);  // retry: the free API sometimes drops a request
-        try { j = await (await fetch(url)).json(); } catch (e) { j = null; }
+        var r = null, j = null;
+        try { r = await quickFetch(url); j = await r.json(); } catch (e) { /* try again */ }
+        if (j && j.daily) return j;
+        if (r && r.status === 429) break;   // over the service's limit: asking again only makes it worse
       }
-      if (!j || !j.daily) return { error: true, url: url, tz: await timezone(p) };
-      return {
-        high: j.daily.temperature_2m_max[0], low: j.daily.temperature_2m_min[0],
-        rain: j.daily.precipitation_probability_max[0], snow: j.daily.snowfall_sum[0], tz: j.timezone, url: url
-      };
-    } catch (e) { return { error: true, url: url }; }
+      throw new Error('no forecast');
+    });
+  }
+
+  async function weather(p, date, today) {
+    var ahead = daysBetween(today, date), url = meteoUrl(p, date), j;
+    if (ahead < 0 || ahead >= FORECAST_DAYS) return { unavailable: true, ahead: ahead, tz: await timezone(p) };
+    try { j = await forecast(p); } catch (e) { return { error: true, url: url, tz: await timezone(p) }; }
+    var i = j.daily.time.indexOf(date), day = function (k) { return j.daily[k][i]; };
+    if (i < 0 || day('temperature_2m_max') == null || day('temperature_2m_min') == null) return { unavailable: true, ahead: ahead, tz: j.timezone };
+    return { high: day('temperature_2m_max'), low: day('temperature_2m_min'), rain: day('precipitation_probability_max'), snow: day('snowfall_sum'), tz: j.timezone, url: url };
   }
 
   // The IANA time zone at a place, or null. Used for local leave-by times.
@@ -298,7 +315,9 @@
     return remember('tz:' + url, async function () {
       for (var attempt = 0; attempt < 3; attempt++) {
         if (attempt) await sleep(1000 * attempt);  // retry: the free API sometimes drops a request
-        try { var tz = (await (await fetch(url)).json()).timezone; if (tz) return tz; } catch (e) { /* try again */ }
+        var r = null;
+        try { r = await quickFetch(url); var tz = (await r.json()).timezone; if (tz) return tz; } catch (e) { /* try again */ }
+        if (r && r.status === 429) break;
       }
       throw new Error('no time zone');   // not remembered, so the next plan asks again
     }).catch(function () { return null; });
@@ -401,12 +420,16 @@
         n: d + 1, dayNo: dayNo, date: date, from: from, to: to, via: through,   // n counts driving days, dayNo calendar days
         distance: D[to.idx] - D[from.idx], duration: T[to.idx] - T[from.idx],
         query: osrmUrl([from].concat(through, [to]), false),
-        wx: await weather(to, date, today), free: []   // free: days spent there without a drive
+        wx: weather(to, date, today), free: []   // free: days spent there without a drive
       });
-      for (var x = 1; x < to.nights; x++) out.days[d].free.push({ dayNo: dayNo + x, date: addDays(date, x), wx: await weather(to, addDays(date, x), today) });
+      for (var x = 1; x < to.nights; x++) out.days[d].free.push({ dayNo: dayNo + x, date: addDays(date, x), wx: weather(to, addDays(date, x), today) });
       dayNo += Math.max(1, to.nights || 0);
     }
     out.totalDays = dayNo - 1;
+    await Promise.all(out.days.map(async function (d) {
+      d.wx = await d.wx;
+      for (var i = 0; i < d.free.length; i++) d.free[i].wx = await d.free[i].wx;
+    }));
     out.startTz = await startTz;
     out.warnings = sanityWarnings(out, opts.hours);
     return out;

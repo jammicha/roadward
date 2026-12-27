@@ -10,7 +10,7 @@
   var trip = null;          // { plan, opts, sights, chosen:Set of titles, theme, shown:{day:n} }
   var map, layer, runNo = 0;
 
-  function status(msg, err) { statusEl.textContent = msg || ''; statusEl.className = err ? 'err' : ''; }
+  function status(msg, err) { statusEl.textContent = msg || ''; statusEl.classList.toggle('err', !!err); }
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (x) { return null; } }
   function miles(km) { var m = km / 1.609344; return m < 0.95 ? m.toFixed(1) : String(Math.round(m)); }
   function shortTime(sec) { return R.fmtDuration(Math.round(sec / 300) * 300).replace(' 00 m', ''); }
@@ -311,22 +311,22 @@
   }
 
   async function renderStays(mine) {
-    var p = trip.plan, kind = trip.opts.sleep;
+    var run = runNo, p = trip.plan, kind = trip.opts.sleep;
     for (var i = 0; i < p.days.length - 1; i++) {
       var d = p.days[i], list = null;
       try { list = await X.lodging(d.to, kind, p.coords); } catch (err) { /* handled below */ }
-      if (trip !== mine) return;
+      if (trip !== mine || run !== runNo) return;   // a new plan is on its way and needs the lookup service
       showStays(d, list, kind, 5);
     }
   }
 
   // Runs after the lodging lookups, which matter more and share the one-per-second service.
   async function renderEats(mine) {
-    var p = trip.plan;
+    var run = runNo, p = trip.plan;
     for (var i = 0; i < p.days.length - 1; i++) {
       var d = p.days[i], list = null;
       try { list = await X.eats(d.to, d.date); } catch (err) { /* handled below */ }
-      if (trip !== mine) return;
+      if (trip !== mine || run !== runNo) return;   // a new plan is on its way and needs the lookup service
       showEats(d, list);
     }
   }
@@ -562,6 +562,7 @@
     var me = ++runNo, btn = $('go'), rows = loadSights();
     rows.catch(function () { /* reported on the page */ });
     btn.disabled = $('surprise').disabled = true;
+    statusEl.classList.toggle('floating', !!keepNight);
     if (!keepNight) { out.innerHTML = ''; trip = null; }   // stops lookups still running for the old trip
     try {
       var outlines = fetch('states-us.json').then(function (r) { return r.json(); }).catch(function () { return {}; });
@@ -574,10 +575,11 @@
       render();
       if (keepNight) { var s = out.querySelector('[data-night="' + keepNight + '"]'); if (s) { s.scrollIntoView({ block: 'center' }); s.focus({ preventScroll: true }); } }
       renderBreaks(mine).catch(function () { /* the plan works without them */ });
-      renderStays(mine).then(function () { if (trip === mine) renderEats(mine); });
+      renderStays(mine).then(function () { if (trip === mine && me === runNo) renderEats(mine); });
       try { mine.rows = await rows; mine.sights = X.sightsForPlan(mine.rows, plan); mine.far = X.bigDetours(await rows, plan.coords); } catch (x) { mine.sights = []; mine.sightsFailed = true; }
       if (trip === mine) { renderSights(); deal(); }
     } catch (err) {
+      if (me !== runNo) return;
       status(err.message || 'Something went wrong. Please try again in a minute.', true);
     } finally { if (me === runNo) btn.disabled = $('surprise').disabled = false; }
   }
