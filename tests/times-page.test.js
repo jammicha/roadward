@@ -16,9 +16,10 @@ const days = [
   { n: 2, date: '2027-01-06', from: { idx: 5 }, to: { name: 'End, CO', idx: 10, lat: 39, lon: -105 }, via: [{ name: 'Own, CO', idx: 8 }], duration: 5 * 3600, wx: { tz: 'America/Denver' } }];
 const make = (leave, breaks = {}, sights = {}) => {
   const trip = { plan: { days, T, startTz: 'America/Chicago' }, opts: { leave }, breaks };
-  const f = new Function('trip', 'e', 'Times', 'X', 'chosenFor', cut('dayTimes') + '\nreturn dayTimes;');
-  return f(trip, s => String(s).replace(/</g, '&lt;'), Times, { sunset: () => new Date('2027-01-06T23:59:00Z') }, n => sights[n] || []);
+  const f = new Function('trip', 'e', 'Times', 'X', 'chosenFor', 'roadWeather', cut('dayTimes') + '\nreturn dayTimes;');
+  return f(trip, s => String(s).replace(/</g, '&lt;'), Times, { sunset: () => new Date('2027-01-06T23:59:00Z') }, n => sights[n] || [], async (n, o) => { asked = [n, o]; });
 };
+let asked = null;
 const L = { breaksMin: 30 }, rows = h => [...h.matchAll(/<li><b>([^<]*)<\/b><span>(.*?)<\/span><\/li>/g)].map(m => m[1] + '|' + m[2]);
 
 let h = make({}, { 1: [{ name: 'Tea, KS', idx: 2 }] }, { 1: [{ name: 'Fort', idx: 3 }] })(1, L, { duration: 600 });
@@ -49,4 +50,6 @@ has(ui, "'<div id=\"times' + n + '\"></div>", 'render(): no place for the times'
 has(cut('refreshDay'), "$('times' + n).innerHTML = dayTimes(n, L, det)");
 has(cut('renderBreaks'), 'breaks[d.n] = b.stops'); has(cut('renderBreaks'), 'refreshDay(d.n)');
 has(ui, 'breaks: {}'); has(ui, 'dataset.leave'); has(ui, '/^leave(\\d+)$/');
+make({ 1: 570 }, { 1: [{ name: 'Tea, KS', idx: 2 }] })(1, L, { duration: 600 });
+if (ui.includes('Road = window.RoadwardRoad')) assert.deepStrictEqual([asked[0], asked[1].leave, asked[1].extraSec, asked[1].stops.length, asked[1].fromTz], [1, 570, 600, 1, 'America/Chicago'], 'dayTimes gives roadWeather what it gave Times.times');
 console.log('times page tests passed');

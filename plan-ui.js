@@ -5,7 +5,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var f = $('f'), out = $('out'), statusEl = $('status');
 
-  var SURPRISES = X.SURPRISES, Offline = window.RoadwardOffline, Times = window.RoadwardTimes;
+  var SURPRISES = X.SURPRISES, Offline = window.RoadwardOffline, Times = window.RoadwardTimes, Road = window.RoadwardRoad;
 
   var trip = null;          // { plan, opts, sights, chosen:Set of titles, theme, shown:{day:n} }
   var map, layer, runNo = 0;
@@ -134,7 +134,7 @@
         (d.wx.url ? ' <a class="muted" href="' + e(d.wx.url) + '">Source</a>' : '') + '</li></ul>' +
         (d.wx.snow >= 0.5 || d.wx.low <= 15 ? '<p class="icy"><strong>Winter roads possible.</strong> Check for closures the morning you leave: <a href="https://www.fhwa.dot.gov/trafficinfo/">road conditions by state</a>.</p>' : '') +
         '<div class="actions noprint"><a class="btn" id="nav' + n + '" target="_blank" rel="noopener">Open day ' + d.dayNo + ' in Google Maps</a></div>' +
-        '<div id="times' + n + '"></div><div id="breaks' + n + '"></div>' +
+        '<div id="times' + n + '"></div><div id="road' + n + '"></div><div id="breaks' + n + '"></div>' +
         '<h4>Worth pulling over for</h4><div id="sights' + n + '"><p class="muted">Looking for sights…</p></div><p class="far" id="far' + n + '"></p>';
       if (!last) {
         h += '<div class="night"><h4>Sleep ' + (d.to.nights > 1 ? d.to.nights + ' nights ' : '') + 'in ' + e(d.to.name) + '</h4><div class="night-set noprint">' + swap(d, n) + stayLength(d, n) + '</div></div>' +
@@ -305,6 +305,71 @@
     box.querySelectorAll('img').forEach(function (im) { im.addEventListener('error', function () { im.remove(); }); });
   }
 
+  // Answers to forecast addresses, so an edited trip does not ask again for a day that did not change.
+  var roadSeen = {};
+
+  // The forecast for one day's drive, fetched once and kept for the whole trip.
+  function roadForecast(mine, n) {
+    if (mine.road[n]) return mine.road[n];
+    var p = mine.plan, d = p.days[n - 1];
+    var today = new Date().toISOString().slice(0, 10);
+    var to = R.addDays(d.date, 2), cap = R.addDays(today, 15);
+    if (to > cap) to = cap;
+    var pr = loadSights().catch(function () { return []; }).then(function (rows) {
+      var pts = Road.points(p.T, p.coords, d.from.idx, d.to.idx, Road.passes(rows, p.coords, d.from.idx, d.to.idx, R.km));
+      var url = Road.url(pts, d.date, to);
+      if (!roadSeen[url]) {
+        roadSeen[url] = fetch(url).then(function (r) {
+          if (!r.ok) return null;
+          return r.json();
+        }).catch(function () { return null; });
+      }
+      return roadSeen[url].then(function (answer) {
+        if (answer == null) { delete roadSeen[url]; return null; }
+        return { points: pts, answer: answer };
+      });
+    });
+    mine.road[n] = pr;
+    return pr;
+  }
+
+  // Weather on the road for one day, at the times you pass each point.
+  async function roadWeather(n, asked) {
+    var mine = trip;
+    var key = mine.roadKey[n] = JSON.stringify(asked);
+    var box = $('road' + n);
+    var today = new Date().toISOString().slice(0, 10);
+    if (asked.date < today || R.daysBetween(today, asked.date) > 14) return;
+    var fc = await roadForecast(mine, n);
+    var towns = await R.loadTowns({});
+    if (trip !== mine || mine.roadKey[n] !== key) return;
+    if (!fc) { box.innerHTML = '<p class="muted">The forecast for the road did not load. Reload the page to try again.</p>'; return; }
+    var when = Times.moments(asked, fc.points.map(function (p) { return p.into; }));
+    var list = Road.dangers(fc.answer, when);
+    if (!list) { box.innerHTML = '<p class="muted">The forecast for the road did not load. Reload the page to try again.</p>'; return; }
+    if (!list.length) { box.innerHTML = '<p class="muted">No snow, ice, storms, fog or strong wind in the forecast. We checked about every 15 minutes of driving and at the mountain passes on our list. Check again the morning you leave.</p>'; return; }
+    var round = function (ms) { return Math.round(ms / 1800000) * 1800000; };
+    var fmt = function (ms) { return new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: asked.fromTz, timeZoneName: 'short' }).replace(/\u202f/g, ' '); };
+    var place = function (pt) {
+      if (pt.name) return e(pt.name);
+      var best = null, bestD = Infinity;
+      for (var i = 0; i < towns.length; i++) {
+        var t = towns[i];
+        if (Math.abs(t[2] - pt.lat) > 1 || Math.abs(t[3] - pt.lon) > 1.5) continue;
+        var dd = R.km(pt.lat, pt.lon, t[2], t[3]);
+        if (dd < bestD) { bestD = dd; best = t; }
+      }
+      return best ? e(best[0] + ', ' + best[1]) : e('the road');
+    };
+    var items = list.map(function (dg) {
+      var p0 = place(fc.points[dg.first]), p1 = place(fc.points[dg.last]);
+      var li = e(dg.kind) + ' around ' + e(fmt(round(when[dg.first]))) + ' near ' + p0;
+      if (p0 !== p1 && round(when[dg.first]) !== round(when[dg.last])) li += ', until about ' + e(fmt(round(when[dg.last]))) + ' near ' + p1;
+      return '<li>' + li + '</li>';
+    }).join('');
+    box.innerHTML = '<div class="icy"><strong>Weather on the road.</strong><ul>' + items + '</ul>Leaving earlier or later can change this. Check again the morning you leave.</div>';
+  }
+
   // The day on the clock: when to leave and when you reach each stop.
   function dayTimes(n, L, det) {
     var p = trip.plan, d = p.days[n - 1];
@@ -318,12 +383,14 @@
     }).map(function (s) { return { name: s.name, into: into(s), kind: 'break' }; })
       .concat(chosenFor(n).concat(d.via).map(function (s) { return { name: s.name, into: into(s), kind: 'stop' }; }));
     var leave = trip.opts.leave && trip.opts.leave[n] || 480;
-    var T = Times.times({
+    var asked = {
       date: d.date, leave: leave, fromTz: fromTz, toTz: toTz,
       drive: d.duration, breaksMin: L.breaksMin, extraSec: det ? det.duration : 0, stops: stops,
       sunset: X.sunset(d.date, d.to.lat, d.to.lon)
-    });
+    };
+    var T = Times.times(asked);
     if (!T) return '';
+    roadWeather(n, asked).catch(function () { /* the plan works without it */ });
     var options = Times.leaveOptions().map(function (o) {
       return '<option value="' + o[0] + '"' + (o[0] === leave ? ' selected' : '') + '>' + e(o[1]) + '</option>';
     }).join('');
@@ -647,7 +714,7 @@
       var plan = await R.buildPlan(Object.assign({ beds: function (stop, coords) { return X.countStays(stop, opts.sleep, coords); } }, opts), status);
       if (me !== runNo) return;
       status('');
-      trip = { plan: plan, states: X.statesCrossed(plan.coords, await outlines), opts: opts, sights: null, chosen: new Set(chosen || []), theme: trip && keepNight ? trip.theme : '', shown: {}, listed: {}, detourKey: {}, breaks: {} };
+      trip = { plan: plan, states: X.statesCrossed(plan.coords, await outlines), opts: opts, sights: null, chosen: new Set(chosen || []), theme: trip && keepNight ? trip.theme : '', shown: {}, listed: {}, detourKey: {}, breaks: {}, road: {}, roadKey: {} };
       var mine = trip;
       saveLink();
       render();
