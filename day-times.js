@@ -17,12 +17,17 @@
 
   function round5(ms) { return Math.round(ms / 300000) * 300000; }
 
-  function times(o) {
-    if (!o.fromTz || !o.toTz) return null;
+  // The moment of departure, in milliseconds: the leave time read in the origin's zone.
+  function startTime(o) {
     var y = +o.date.slice(0, 4), mo = +o.date.slice(5, 7), d = +o.date.slice(8, 10);
     var t0 = Date.UTC(y, mo - 1, d, 0, 0) + o.leave * 60000;
     var t1 = t0 - zoneOffset(o.fromTz, new Date(t0)) * 60000;
-    var start = t0 - zoneOffset(o.fromTz, new Date(t1)) * 60000;
+    return t0 - zoneOffset(o.fromTz, new Date(t1)) * 60000;
+  }
+
+  function times(o) {
+    if (!o.fromTz || !o.toTz) return null;
+    var start = startTime(o);
 
     var stops = (o.stops || []).slice().sort(function (a, b) { return a.into - b.into; });
     var own = stops.filter(function (s) { return s.kind === 'stop'; });
@@ -52,6 +57,26 @@
     };
   }
 
+  // The moment you pass each of a list of driving seconds from the start, in
+  // milliseconds, not rounded: the start, plus the drive, plus the time lost at every
+  // stop you have already passed.
+  function moments(o, list) {
+    if (!o.fromTz) return null;
+    var start = startTime(o);
+    var stops = (o.stops || []).slice().sort(function (a, b) { return a.into - b.into; });
+    var own = stops.filter(function (s) { return s.kind === 'stop'; });
+    var brk = stops.filter(function (s) { return s.kind === 'break'; });
+    var ownMin = own.length ? (o.extraSec || 0) / own.length / 60 : 0;
+    var brkMin = brk.length ? (o.breaksMin || 0) / brk.length : 0;
+    return list.map(function (sec) {
+      var lost = 0;
+      stops.forEach(function (s) {
+        if (s.into < sec) lost += s.kind === 'stop' ? 45 + ownMin : brkMin;
+      });
+      return start + sec * 1000 + lost * 60000;
+    });
+  }
+
   // Every half hour from 4:00 AM to 8:00 PM as [minutes, label] pairs.
   function leaveOptions() {
     var out = [];
@@ -62,7 +87,7 @@
     return out;
   }
 
-  var api = { times: times, leaveOptions: leaveOptions };
+  var api = { times: times, moments: moments, leaveOptions: leaveOptions };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.RoadwardTimes = api;
 })(typeof window !== 'undefined' ? window : this);
