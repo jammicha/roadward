@@ -1,0 +1,1 @@
+// Keeps the answers a saved trip needs in a cache of its own, so the trip opens without a signal.
