@@ -3,13 +3,26 @@ const assert = require('assert');
 const W = require('../road-weather.js'), Times = require('../day-times.js');
 const H = 3600;
 
-// points: the start, then the first route point at least 45 minutes of driving after the last one taken, and always the end
+// points: the start, then the first route point at least 15 minutes of driving after the last one taken, and always the end
 const T = Array.from({ length: 41 }, (_, i) => 1000 + i * 600), coords = T.map((_, i) => [-100 + i / 10, 39 + i / 100]);   // a point every 10 minutes
 let p = W.points(T, coords, 0, 12);
-assert.deepStrictEqual(p.map(x => x.into), [0, 3000, 6000, 7200]);
-assert.deepStrictEqual([p[1].lat.toFixed(2), p[1].lon.toFixed(2)], ['39.05', '-99.50']);
-assert.deepStrictEqual(W.points(T, coords, 20, 25).map(x => x.into), [0, 3000], 'counted from the start of the day, and the end only once');
+assert.deepStrictEqual(p.map(x => x.into), [0, 1200, 2400, 3600, 4800, 6000, 7200]);
+assert.deepStrictEqual([p[1].lat.toFixed(2), p[1].lon.toFixed(2)], ['39.02', '-99.80']);
+assert.deepStrictEqual(W.points(T, coords, 20, 25).map(x => x.into), [0, 1200, 2400, 3000], 'counted from the start of the day, and the end only once');
 assert.deepStrictEqual(W.points(T, coords, 3, 5).map(x => x.into), [0, 1200]);
+
+assert.deepStrictEqual(W.points(T.map((_, i) => i * 900), coords, 0, 2).map(x => x.into), [0, 900, 1800]);
+// passes on the way are always checked, by name. No place is taken twice.
+p = W.points(T, coords, 0, 6, [{ idx: 5, name: 'High Pass' }, { idx: 4, name: 'Low Pass' }]);
+assert.deepStrictEqual(p.map(x => [x.into, x.name || '']), [[0, ''], [1200, ''], [2400, 'Low Pass'], [3000, 'High Pass'], [3600, '']]);
+assert.deepStrictEqual([p[3].lat.toFixed(2), p[3].lon.toFixed(2)], ['39.05', '-99.50']);
+
+// passes: sights of the kind "Mountain pass" within 3 km of the day's road, at the closest route point, in driving order
+const km = require('../planner.js').km, sight = (name, kind, lat, lon) => [name, kind, lat, lon, 50, 'About it.', ''];
+const rows = [sight('Late Pass', 'Mountain pass', 39.2, -98), sight('Fort', 'Fort', 39.05, -99.5), sight('Early Pass', 'Mountain pass', 39.07, -99.5), sight('Far Pass', 'Mountain pass', 39.09, -99.5), sight('Tomorrow Pass', 'Mountain pass', 39.35, -96.5)];
+assert.deepStrictEqual(W.passes(rows, coords, 0, 30, km), [{ idx: 5, name: 'Early Pass' }, { idx: 20, name: 'Late Pass' }]);
+assert.deepStrictEqual(W.passes(rows, coords, 30, 40, km), [{ idx: 35, name: 'Tomorrow Pass' }]);
+assert.deepStrictEqual(W.passes([], coords, 0, 30, km), []);
 
 const u = new URL(W.url([{ lat: 39.123, lon: -100.456 }, { lat: 40, lon: -101 }], '2027-01-05', '2027-01-07')), q = k => u.searchParams.get(k);
 assert.strictEqual(u.origin + u.pathname, 'https://api.open-meteo.com/v1/forecast');
