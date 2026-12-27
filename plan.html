@@ -34,7 +34,8 @@
   </div>
   <div class="row">
     <label>First day <input name="date" type="date" required></label>
-    <label>Most hours a day <input name="hours" type="number" min="1" max="14" step="0.5" value="7" required></label>
+    <label>Days to get there <input name="days" type="number" min="1" max="30" inputmode="numeric" placeholder="Suggest for me"></label>
+    <input name="hours" type="hidden" value="7">
     <label>Sleep in <select name="sleep"><option value="hotel">Hotels, motels</option><option value="camp">Campgrounds</option></select></label>
     <label>Your pace <select name="pace"><option value="limit">Speed limit</option><option value="over10">About 10% over</option></select></label>
   </div>
@@ -54,6 +55,7 @@
 </div></footer>
 
 <script src="vendor/leaflet/leaflet.js"></script>
+<script src="days.js"></script>
 <script src="planner.js"></script>
 <script src="extras.js"></script>
 <script src="packing.js"></script>

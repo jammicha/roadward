@@ -19,6 +19,8 @@
   var PACE = { limit: 1, over10: 1.1 };
   var MAX_TOWN_KM = 8;      // a night's town must be within ~5 miles of the route
 
+  var Days = typeof require === 'function' ? require('./days.js') : root.RoadwardDays;
+
   function numDays(totalSeconds, hoursPerDay) {
     if (!(hoursPerDay > 0)) throw new Error('hours per day must be positive');
     return Math.max(1, Math.ceil(totalSeconds / (hoursPerDay * 3600) - 1e-9));
@@ -340,9 +342,11 @@
   // One stretch of the route between two places the traveller asked to sleep (or the ends of the
   // trip). Returns its overnight picks with idx counted from the start of the whole route.
   // n0 is how many nights come before it, so opts.stay keeps counting over the whole trip.
-  async function planStretch(known, coords, T, i0, i1, opts, n0, progress) {
+  async function planStretch(known, coords, T, i0, i1, opts, n0, progress, days) {
     var part = coords.slice(i0, i1 + 1), t = T.slice(i0, i1 + 1).map(function (x) { return x - T[i0]; });
-    var limit = opts.hours * 3600, days = numDays(t[t.length - 1], opts.hours), pins = {};
+    var pins = {}, total = t[t.length - 1], fixed = days != null;
+    var limit = fixed ? total / days * 1.3 : (opts.hours || 7) * 3600;
+    if (!fixed) days = numDays(total, opts.hours || 7);
     if (days < 2) return [];
     Object.keys(opts.stay || {}).forEach(function (k) { pins[k - n0] = opts.stay[k]; });
     progress('Finding towns along the route…');
@@ -351,7 +355,8 @@
     var choose = function () {
       var a = chooseStops(cands, t, days, limit, pins);
       if (!misses(a)) return a;
-      var more = chooseStops(cands, t, days + 1, limit, pins);
+      var more = fixed ? chooseStops(cands, t, days, limit * 1.3, pins)
+        : chooseStops(cands, t, days + 1, limit, pins);
       return misses(more) < misses(a) ? more : a;
     };
     var picks = choose();
@@ -406,13 +411,27 @@
       at.push(dur.length);
     });
     var cum = cumulative(dur, dist, factor), T = cum.T, D = cum.D;
+    var drives = [[], []], resting = 0, way = 0, since = 0, share = [], fit = null;
+    for (var pi = 1; pi < points.length; pi++) {
+      var pnt = points[pi], pLast = pi === points.length - 1;
+      if (!pLast && !pnt.nights) continue;
+      drives[way].push(T[at[pi]] - T[since]);
+      since = at[pi];
+      if (pnt.turn) way = 1;
+      else if (way === 0 && !pLast) resting += pnt.nights - 1;
+    }
+    var lim = Days.limits(drives[0], resting);
+    if (opts.days) {
+      fit = Days.fit(drives[0], resting, opts.days);
+      share = fit.share.concat(Days.home(fit.share, drives[1]));
+    }
     var all = [{ name: start.name, lat: start.lat, lon: start.lon, idx: 0, offKm: 0 }], passing = [];
     for (var i = 1; i < points.length; i++) {
       var pt = points[i], last = i === points.length - 1;
       var stop = { name: pt.name, lat: pt.lat, lon: pt.lon, idx: at[i], offKm: 0, nights: last ? 0 : pt.nights, own: pt.own, turn: pt.turn, alternatives: [] };
       if (!last && !pt.nights) { passing.push(stop); continue; }
       var before = all[all.length - 1];
-      all = all.concat(await planStretch(known, coords, T, before.idx, stop.idx, opts, all.length - 1, progress), [stop]);
+      all = all.concat(await planStretch(known, coords, T, before.idx, stop.idx, opts, all.length - 1, progress, share.shift()), [stop]);
     }
     var out = { start: start, end: end, back: !!opts.back, title: start.name + ' to ' + end.name + (opts.back ? ' and back' : ''), total: whole, today: today, days: [],
                 geometry: r0.geometry, stops: all, routeDistance: r0.distance, routeDuration: T[T.length - 1], speedFactor: factor, coords: coords, T: T, D: D };
@@ -431,12 +450,17 @@
       dayNo += Math.max(1, to.nights || 0);
     }
     out.totalDays = dayNo - 1;
+    var arriveDay = out.days[out.days.length - 1].dayNo;
+    for (var q2 = 0; q2 < out.days.length; q2++) {
+      if (out.days[q2].to.turn) { arriveDay = out.days[q2].dayNo; break; }
+    }
+    out.arrive = { day: arriveDay, least: lim.least, most: lim.most, note: fit ? fit.note : '' };
     await Promise.all(out.days.map(async function (d) {
       d.wx = await d.wx;
       for (var i = 0; i < d.free.length; i++) d.free[i].wx = await d.free[i].wx;
     }));
     out.startTz = await startTz;
-    out.warnings = sanityWarnings(out, opts.hours);
+    out.warnings = sanityWarnings(out, opts.days ? Infinity : (opts.hours || 7));
     return out;
   }
 
