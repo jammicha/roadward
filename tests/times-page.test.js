@@ -33,6 +33,15 @@ has(make({ 2: 900 })(2, L, null), 'Arrive in End, CO <small>after sunset</small>
 has(make({ 2: 1200 })(2, L, null), 'Arrive in End, CO <small>after midnight</small>');
 assert.strictEqual(make({})(1, null, null), '', 'nothing to show without time zones');
 
+// a break within half an hour's drive of an own stop is left out, but its minutes still count
+h = make({}, { 1: [{ name: 'Near, KS', idx: 3 }, { name: 'Far, KS', idx: 1 }] }, { 1: [{ name: 'Fort', idx: 3 }] })(1, L, null);
+assert.deepStrictEqual(rows(h), ['9:00 AM|Far, KS <small>30 minutes</small>', '11:30 AM|Fort <small>45 minutes</small>', '2:15 PM|Arrive in Mid &lt;b>, KS'], 'a break in the same place as an own stop is listed twice');
+// without a time zone, say why there are no times
+days[1].wx = {};
+assert.strictEqual(make({})(2, null, null), '<p class="muted">Your times for this day did not load, because the local time zone is missing. Reload the page to try again.</p>');
+days[1].wx = { tz: 'America/Denver' };
+assert.ok(/\.leave\s*\{[^}]*max-width:\s*12em/.test(css), 'plan.css: .leave needs max-width:12em');
+
 const link = leave => { let out = ''; new Function('trip', 'history', cut('saveLink') + '\nsaveLink();')({ opts: { from: 'A', to: 'B', date: '2027-01-01', days: 2, pace: 'limit', stay: {}, via: [], leave }, chosen: new Set() }, { replaceState: (a, b, u) => { out = u; } }); return out; };
 has(link({ 2: 570 }), 'leave2=570'); assert.ok(!/leave/.test(link({})) && !/leave/.test(link(undefined)));
 has(cut('readForm'), 'leave: {}');
