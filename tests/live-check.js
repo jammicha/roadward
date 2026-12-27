@@ -47,6 +47,19 @@ const CASES = [
       console.error(`FAIL ${label}: ${e.message}`);
     }
   }
+  for (const [from, to, days, expected] of [['Kansas City, MO', 'Salt Lake City, UT', 3, 3], ['Kansas City, MO', 'Salt Lake City, UT', 4, 4], ['New York, NY', 'Los Angeles, CA', 2, 5], ['Denver, CO', 'Estes Park, CO', 3, 1]]) {
+    try {   // a chosen number of days
+      const p = await R.buildPlan({ from, to, date, days, towns: TOWNS }), h = p.days.map(d => d.duration / 3600);
+      console.log(`${from} -> ${to} in ${days} days: ${h.map((x, i) => `${x.toFixed(1)} h to ${p.days[i].to.name}`).join(', ')}. ${p.arrive.note}`);
+      assert.strictEqual(p.arrive.day, expected);
+      assert.strictEqual(!!p.arrive.note, days !== expected);
+      assert.ok(Math.max(...h) < 1.35 * h.reduce((a, b) => a + b) / h.length, 'one day is much longer than the others');
+      assert.ok(p.stops.slice(1, -1).every(s => !s.unnamed), 'a night has no town');
+    } catch (e) {
+      failures++;
+      console.error(`FAIL ${from} -> ${to} in ${days} days: ${e.message}`);
+    }
+  }
   try {   // own stops, several nights and the drive home
     const p = await R.buildPlan({ from: 'Kansas City, MO', to: 'Moab, UT', date, hours: 7, towns: TOWNS, back: true, toNights: 3,
       via: [{ query: 'Denver, CO', nights: 2 }, { query: 'Leadville, CO', nights: 0 }, { query: 'Santa Fe, NM', nights: 1, home: true }] });
