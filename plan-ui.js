@@ -307,13 +307,19 @@
 
   // The day on the clock: when to leave and when you reach each stop.
   function dayTimes(n, L, det) {
+    var p = trip.plan, d = p.days[n - 1];
+    var fromTz = n === 1 ? p.startTz : p.days[n - 2].wx.tz, toTz = d.wx.tz;
+    if (!fromTz || !toTz) return '<p class="muted">Your times for this day did not load, because the local time zone is missing. Reload the page to try again.</p>';
     if (!L) return '';
-    var p = trip.plan, d = p.days[n - 1], into = function (s) { return p.T[s.idx] - p.T[d.from.idx]; };
-    var stops = (trip.breaks[n] || []).map(function (s) { return { name: s.name, into: into(s), kind: 'break' }; })
+    var into = function (s) { return p.T[s.idx] - p.T[d.from.idx]; };
+    var own = chosenFor(n).concat(d.via).map(into);
+    var stops = (trip.breaks[n] || []).filter(function (s) {
+      return !own.some(function (o) { return Math.abs(into(s) - o) < 1800; });
+    }).map(function (s) { return { name: s.name, into: into(s), kind: 'break' }; })
       .concat(chosenFor(n).concat(d.via).map(function (s) { return { name: s.name, into: into(s), kind: 'stop' }; }));
     var leave = trip.opts.leave && trip.opts.leave[n] || 480;
     var T = Times.times({
-      date: d.date, leave: leave, fromTz: n === 1 ? p.startTz : p.days[n - 2].wx.tz, toTz: d.wx.tz,
+      date: d.date, leave: leave, fromTz: fromTz, toTz: toTz,
       drive: d.duration, breaksMin: L.breaksMin, extraSec: det ? det.duration : 0, stops: stops,
       sunset: X.sunset(d.date, d.to.lat, d.to.lon)
     });

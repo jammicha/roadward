@@ -95,3 +95,5 @@
 
 .times { list-style:none; margin:10px 0 0; padding:0; }
 .times li { display:grid; grid-template-columns:7.5em 1fr; padding:4px 0; }
+
+.leave { display:block; max-width:12em; }
