@@ -211,6 +211,9 @@
   }
 
   async function askNominatim(path) {
+    // Nominatim keeps answers for everyone, and one first asked for by a script (our own checks, say) is kept without
+    // the header browsers insist on. An address only this page uses keeps those copies out of the way.
+    if (typeof window !== 'undefined') path += '&from=roadward';
     // Nominatim's usage policy allows at most one request per second.
     var wait = lastNominatim + 1100 - Date.now();
     if (wait > 0) await sleep(wait);
@@ -218,11 +221,13 @@
     var r = null;
     for (var attempt = 0; attempt < 3; attempt++) {
       if (attempt) await sleep(2500 * attempt);
-      r = await fetch(NOMINATIM + path, { headers: { 'Accept-Language': 'en' } });
+      // When the service is busy its answer often can't be read by a page, so fetch fails outright.
+      try { r = await fetch(NOMINATIM + path, { headers: { 'Accept-Language': 'en' } }); } catch (e) { r = null; }
       lastNominatim = Date.now();
+      if (!r) continue;
       if (r.status !== 429 && r.status < 500) break;
     }
-    if (r.status === 429 || r.status === 629) throw new Error('The free place-lookup service is busy. Please try again in a minute.');
+    if (!r || r.status === 429 || r.status === 629) throw new Error('The free place-lookup service is busy. Please try again in a minute.');
     if (!r.ok) throw new Error('Nominatim answered HTTP ' + r.status);
     return r.json();
   }
