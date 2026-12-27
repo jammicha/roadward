@@ -213,7 +213,7 @@
   async function askNominatim(path) {
     // Nominatim's usage policy allows at most one request per second.
     var wait = lastNominatim + 1100 - Date.now();
-    if (wait > 0) await sleep(wait);
+    if (wait > 0 && !(typeof navigator !== 'undefined' && navigator.onLine === false)) await sleep(wait);   // offline answers come from the browser's own copies
     lastNominatim = Date.now();
     var r = null;
     for (var attempt = 0; attempt < 3; attempt++) {

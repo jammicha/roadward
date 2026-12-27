@@ -525,6 +525,28 @@
 
   // ---------- saved trips (this browser only) ----------
 
+  // Every answer the plan was built from, so a saved trip can be put together again without a signal.
+  var answers = new Set(), SERVICES = /^https:\/\/(router\.project-osrm\.org|nominatim\.openstreetmap\.org|api\.open-meteo\.com|raw\.githubusercontent\.com)\//;
+  if (window.PerformanceObserver) new PerformanceObserver(function (l) { l.getEntries().forEach(function (x) { if (SERVICES.test(x.name)) answers.add(x.name); }); }).observe({ type: 'resource', buffered: true });
+
+  function isSaved() { var id = trip && tripKey('trip'); return savedTrips().some(function (t) { return t.id === id && t.url === location.search; }); }
+
+  // Copies those answers into the trip's own cache. True when all of them are there.
+  async function keepOffline() {
+    if (!window.caches || !navigator.serviceWorker || !navigator.serviceWorker.controller || !navigator.onLine) return false;
+    var c = await caches.open(tripKey('trip')), all = true;
+    for (var url of Array.from(answers)) {
+      if (await c.match(url, { ignoreVary: true })) continue;
+      var r = await caches.match(url, { ignoreVary: true });
+      if (!r) {
+        try { r = await fetch(url); } catch (x) { r = null; }
+        if (/nominatim/.test(url)) await new Promise(function (ok) { setTimeout(ok, 1100); });
+      }
+      if (r && r.ok) await c.put(url, r.clone()); else all = false;
+    }
+    return all;
+  }
+
   function savedTrips() { try { return JSON.parse(store('rw-trips')) || []; } catch (x) { return []; } }
 
   function saveTrip(btn) {
@@ -532,7 +554,8 @@
     var list = savedTrips().filter(function (t) { return t.id !== id; });
     list.unshift({ id: id, url: url, title: p.title, from: p.days[0].date, to: last.date, days: p.totalDays });
     store('rw-trips', JSON.stringify(list.slice(0, 30)));
-    btn.textContent = savedTrips().some(function (t) { return t.id === id && t.url === url; }) ? 'Saved' : 'Could not save';
+    btn.textContent = isSaved() ? 'Saved' : 'Could not save';
+    if (window.caches) caches.delete(id).then(keepOffline).catch(function () { /* it still opens with a signal */ });
     setTimeout(function () { btn.textContent = 'Save trip'; }, 2500);
     showSaved();
   }
@@ -542,15 +565,21 @@
     box.hidden = !list.length;
     box.innerHTML = '<h3>Your saved trips</h3><ul class="stays">' + list.map(function (t) {
       return '<li><div><b><a href="plan.html' + e(t.url) + '">' + e(t.title) + '</a></b><small>' + R.fmtDate(t.from) + (t.to !== t.from ? ' to ' + R.fmtDate(t.to) : '') + '</small></div>' +
-        '<div class="links"><button type="button" data-forget="' + e(t.id) + '">Delete</button></div></li>'; }).join('') + '</ul><p class="muted">Saved in this browser only. Use “Share this trip” to open one on another device.</p>';
+        '<div class="links"><button type="button" data-forget="' + e(t.id) + '">Delete</button></div></li>'; }).join('') + '</ul><p class="muted">Saved in this browser only, and they open without a signal. Some phones clear them after a week without a visit, so keep the link from “Share this trip” too.</p>';
   }
 
   $('saved').addEventListener('click', function (ev) {
     var id = ev.target.dataset.forget;
     if (!id) return;
     store('rw-trips', JSON.stringify(savedTrips().filter(function (t) { return t.id !== id; })));
+    if (window.caches) caches.delete(id);
     showSaved();
   });
+
+  function showOffline() { $('offline').hidden = navigator.onLine; }
+  window.addEventListener('online', showOffline);
+  window.addEventListener('offline', showOffline);
+  showOffline();
 
   var sightRows = null;
   function loadSights() {
@@ -575,7 +604,8 @@
       render();
       if (keepNight) { var s = out.querySelector('[data-night="' + keepNight + '"]'); if (s) { s.scrollIntoView({ block: 'center' }); s.focus({ preventScroll: true }); } }
       renderBreaks(mine).catch(function () { /* the plan works without them */ });
-      renderStays(mine).then(function () { if (trip === mine && me === runNo) renderEats(mine); });
+      renderStays(mine).then(function () { if (trip === mine && me === runNo) return renderEats(mine); })
+        .then(function () { if (trip === mine && me === runNo && isSaved()) return keepOffline(); }).catch(function () { /* saved copies are a bonus */ });
       try { mine.rows = await rows; mine.sights = X.sightsForPlan(mine.rows, plan); mine.far = X.bigDetours(await rows, plan.coords); } catch (x) { mine.sights = []; mine.sightsFailed = true; }
       if (trip === mine) { renderSights(); deal(); }
     } catch (err) {
