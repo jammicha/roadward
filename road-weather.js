@@ -2,25 +2,55 @@
 // snow, ice, storms, fog or strong wind on the road. Plain browser JavaScript.
 (function (root) { 'use strict';
 
-  // Places to check along the day: the start, then each point at least 45 minutes of
-  // driving past the last one taken, and always the end.
-  function points(T, coords, i0, i1) {
-    var out = [];
+  // Places to check along the day: the start, then each point at least 15 minutes of
+  // driving past the last one taken, and always the end. `extra`, when given, is a list
+  // of { idx, name } route points that are always in the result, by name. The result is
+  // in driving order and no route point is in it twice.
+  function points(T, coords, i0, i1, extra) {
+    var byIdx = {}, idxs = [];
+    function add(i, name) {
+      if (byIdx[i] === undefined) {
+        var p = { into: T[i] - T[i0], lat: coords[i][1], lon: coords[i][0] };
+        if (name) p.name = name;
+        byIdx[i] = p;
+        idxs.push(i);
+      } else if (name) {
+        byIdx[i].name = name;
+      }
+    }
     var take = i0;
-    out.push(mk(T, coords, i0, take));
+    add(i0);
     while (take < i1) {
       var next = -1;
       for (var i = take + 1; i <= i1; i++) {
-        if (T[i] >= T[take] + 2700) { next = i; break; }
+        if (T[i] >= T[take] + 900) { next = i; break; }
       }
       take = next < 0 ? i1 : next;
-      out.push(mk(T, coords, i0, take));
+      add(take);
     }
-    return out;
+    if (extra) {
+      for (var j = 0; j < extra.length; j++) add(extra[j].idx, extra[j].name);
+    }
+    idxs.sort(function (a, b) { return a - b; });
+    return idxs.map(function (i) { return byIdx[i]; });
   }
 
-  function mk(T, coords, i0, i) {
-    return { into: T[i] - T[i0], lat: coords[i][1], lon: coords[i][0] };
+  // The mountain passes on one day's road: sights whose kind is exactly "Mountain pass"
+  // within 3 km of the route, each at its closest route point, sorted by idx.
+  function passes(rows, coords, i0, i1, km) {
+    var out = [];
+    for (var r = 0; r < rows.length; r++) {
+      if (!rows[r] || rows[r][1] !== 'Mountain pass') continue;
+      var best = -1, bestD = Infinity;
+      for (var i = i0; i <= i1; i++) {
+        if (Math.abs(coords[i][1] - rows[r][2]) > 0.1) continue;
+        var d = km(rows[r][2], rows[r][3], coords[i][1], coords[i][0]);
+        if (d < bestD) { bestD = d; best = i; }
+      }
+      if (best >= 0 && bestD < 3) out.push({ idx: best, name: rows[r][0] });
+    }
+    out.sort(function (a, b) { return a.idx - b.idx; });
+    return out;
   }
 
   function url(points, from, to) {
@@ -72,7 +102,7 @@
     return out;
   }
 
-  var api = { points: points, url: url, dangers: dangers };
+  var api = { points: points, url: url, dangers: dangers, passes: passes };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.RoadwardRoad = api;
 })(typeof window !== 'undefined' ? window : this);
