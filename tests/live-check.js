@@ -47,6 +47,22 @@ const CASES = [
       console.error(`FAIL ${label}: ${e.message}`);
     }
   }
-  if (failures) { console.error(`${failures} of ${CASES.length} live checks failed`); process.exit(1); }
-  console.log(`all ${CASES.length} live checks passed`);
+  try {   // own stops, several nights and the drive home
+    const p = await R.buildPlan({ from: 'Kansas City, MO', to: 'Moab, UT', date, hours: 7, towns: TOWNS, back: true, toNights: 3,
+      via: [{ query: 'Denver, CO', nights: 2 }, { query: 'Leadville, CO', nights: 0 }, { query: 'Santa Fe, NM', nights: 1, home: true }] });
+    console.log(`round trip: ${p.totalDays} days, ${p.days.map(d => `day ${d.dayNo} to ${d.to.name}`).join(', ')}`);
+    const names = p.stops.map(s => s.name), denver = p.days.find(d => d.to.name === 'Denver, CO'), moab = p.days.find(d => d.to.name === 'Moab, UT');
+    assert.ok(names[0] === 'Kansas City, MO' && names[names.length - 1] === 'Kansas City, MO');
+    assert.ok(names.indexOf('Denver, CO') < names.indexOf('Moab, UT') && names.indexOf('Moab, UT') < names.indexOf('Santa Fe, NM'), 'stops are out of order');
+    assert.deepStrictEqual([denver.free.length, moab.free.length], [1, 2]);
+    assert.deepStrictEqual(moab.via.map(v => v.name), ['Leadville, CO']);
+    p.days.forEach((d, i) => {
+      assert.strictEqual(R.addDays(date, d.dayNo - 1), d.date);
+      if (i) assert.strictEqual(d.dayNo, p.days[i - 1].dayNo + p.days[i - 1].to.nights);
+      assert.ok(d.duration <= 7 * 3600 * 1.01, `day ${d.dayNo} is over the hour limit`);
+    });
+    assert.deepStrictEqual(p.warnings.filter(w => !/off the route/.test(w)), []);
+  } catch (e) { failures++; console.error('FAIL round trip: ' + e.message); }
+  if (failures) { console.error(`${failures} of ${CASES.length + 1} live checks failed`); process.exit(1); }
+  console.log(`all ${CASES.length + 1} live checks passed`);
 })();

@@ -72,3 +72,20 @@
 .leaflet-popup-content { font:15px/1.4 Overpass,system-ui,sans-serif; }
 @media (max-width:640px) { .sights { display:flex; overflow-x:auto; scroll-snap-type:x proximity; margin:0 -14px; padding:2px 14px 8px; } .sight { flex:0 0 76%; scroll-snap-align:center; } #map { height:300px; } .day { padding:14px; } .bingo button { font-size:.68rem; min-height:62px; } .actions .btn,.actions button { flex:1 1 44%; } }
 @media print { #map,.sight img,.sight button,.filters,.night label,.fuel { display:none !important; } .day { break-inside:auto; border:0; border-top:2px solid #000; border-radius:0; padding:10px 0; } .sight { break-inside:avoid; } .sight:not(.on) .blurb { display:none; } a { color:inherit; } }
+.planner .extras-row { display:flex; flex-wrap:wrap; align-items:center; gap:10px 22px; margin-top:12px; }
+.planner .via { margin-top:12px; }
+.check { flex-direction:row; align-items:center; gap:10px; min-height:44px; cursor:pointer; }
+.check input { width:20px; height:20px; min-height:0; padding:0; margin:0; accent-color:#0b5d3b; }
+.inline { flex-direction:row; align-items:center; gap:10px; }
+.inline[hidden] { display:none; }
+.inline input { width:76px; }
+.via { align-items:flex-end; }
+.via-way { display:none; }
+.planner .via { grid-template-columns:2fr 1fr auto; }
+.planner .both-ways .via { grid-template-columns:2fr 1fr 1fr auto; }
+.planner .via .wide { grid-column:auto; }
+.both-ways .via-way { display:flex; }
+@media (max-width:640px) { .planner .via, .planner .both-ways .via { grid-template-columns:1fr 1fr; background:#f1f5ef; margin:12px -8px 0; padding:8px; border-radius:8px; } .planner .via .wide { grid-column:span 2; } .planner .both-ways .via-remove { grid-column:span 2; } }
+.night-set { display:flex; flex-wrap:wrap; gap:8px 16px; }
+.booked { margin:0 0 14px; max-width:520px; }
+@media print { #saved { display:none !important; } .booked input { border:0; padding:0; min-height:0; } .booked input:placeholder-shown { display:none; } }

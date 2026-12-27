@@ -103,9 +103,9 @@
 
   async function countStays(stop, kind, coords) { return (await lodging(stop, kind || 'hotel', coords)).length; }
 
-  function bookingUrl(what, checkin) {
+  function bookingUrl(what, checkin, nights) {
     return 'https://www.booking.com/searchresults.html?ss=' + encodeURIComponent(what) + '&checkin=' + checkin +
-      '&checkout=' + R.addDays(checkin, 1) + '&group_adults=2&no_rooms=1';
+      '&checkout=' + R.addDays(checkin, nights || 1) + '&group_adults=2&no_rooms=1';
   }
 
   function mapsSearch(q) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q); }
@@ -169,6 +169,35 @@
     return cleanEats(await lookup('eat', ['restaurant', 'fast food'], 8, stop, function (rows) { return cleanEats(rows, stop, isoDate).length >= 3; }), stop, isoDate);
   }
 
+  // ---------- breaks ----------
+
+  var LONG_GAP = 75 * 1609.344, GAP_KM = 10;   // a town within about 6 miles of the road counts as on the way
+
+  // Towns to stop in about every two hours of a day's drive, and stretches of 75 miles or more
+  // without a town of 1,000 people near the road, where it pays to fill up first.
+  function breaks(plan, day, towns) {
+    var T = plan.T, D = plan.D, i0 = day.from.idx, t0 = T[i0], count = Math.max(0, Math.ceil(day.duration / 7800) - 1);
+    var around = R.townsNearRoute(towns, plan.coords.slice(i0, day.to.idx + 1), GAP_KM).map(function (t) { return Object.assign(t, { idx: t.idx + i0 }); })
+      .sort(function (a, b) { return a.idx - b.idx; });
+    var near = around.filter(function (t) { return t.offKm <= 4; });
+    var stops = [], gaps = [];
+    for (var k = 1; k <= count; k++) {
+      var want = day.duration * k / (count + 1), best = null, bestScore = Infinity;
+      near.forEach(function (t) {
+        var into = T[t.idx] - t0, off = Math.abs(into - want) / 60, score = off - (t.big ? 12 : 0) + t.offKm * 3;
+        if (off > 35 || into < 1800 || day.duration - into < 1800 || stops.some(function (s) { return into - s.into < 3000; })) return;
+        if (score < bestScore) { bestScore = score; best = t; }
+      });
+      if (best) stops.push({ name: best.name, lat: best.lat, lon: best.lon, idx: best.idx, into: T[best.idx] - t0, big: best.big });
+    }
+    var last = day.from;
+    around.concat([day.to]).forEach(function (t) {
+      if (D[t.idx] - D[last.idx] >= LONG_GAP) gaps.push({ name: last.name, meters: D[t.idx] - D[last.idx], next: t.name });
+      last = t;
+    });
+    return { stops: stops, gaps: gaps };
+  }
+
   // ---------- sights ----------
 
   var THEMES = {
@@ -192,6 +221,24 @@
     return R.townsNearRoute(asTowns, coords, MAX_SIGHT_KM)
       .map(function (t) { return sightFrom(byName[t.name], t.idx, t.offKm); })
       .sort(function (a, b) { return a.idx - b.idx; });
+  }
+
+  // On a round trip most sights are near the road both ways. Keep the best ones for the way out
+  // and leave the rest for the way home, so neither direction runs dry.
+  function sightsForPlan(rows, plan) {
+    var turn = plan.stops.filter(function (s) { return s.turn; })[0];
+    if (!turn) return sightsNearRoute(rows, plan.coords);
+    var out = sightsNearRoute(rows, plan.coords.slice(0, turn.idx + 1)), home = sightsNearRoute(rows, plan.coords.slice(turn.idx)), first = {}, later = {};
+    plan.days.forEach(function (d) { if (d.to.idx <= turn.idx) pickSights(out, plan, d.n, '', 6).forEach(function (s) { first[s.title] = true; }); });
+    home = home.filter(function (s) { s.idx += turn.idx; return !first[s.title] && (later[s.title] = true); });
+    return out.filter(function (s) { return !later[s.title]; }).concat(home);
+  }
+
+  // The best sights within about 25 miles of a place, for days without a drive.
+  function sightsAround(rows, place, theme, max) {
+    return rows.map(function (r) { return sightFrom(r, 0, R.km(place.lat, place.lon, r[2], r[3])); })
+      .filter(function (s) { return s.offKm < 40 && (!theme || THEMES[theme].indexOf(s.kind) >= 0); })
+      .sort(function (a, b) { return (Math.log(b.views + 10) - b.offKm * 0.03) - (Math.log(a.views + 10) - a.offKm * 0.03); }).slice(0, max);
   }
 
   var DETOUR_KM = 60, FAMOUS = 6000, FAMOUS_PARK = 2500;   // about 37 miles; monthly page views in winter
@@ -236,8 +283,9 @@
   // Exact miles and minutes a day gains when the chosen sights are driven to.
   async function detour(plan, day, chosen) {
     if (!chosen.length) return { distance: 0, duration: 0 };
-    var via = [day.from].concat(chosen.slice().sort(function (a, b) { return a.idx - b.idx; }), [day.to]);
-    var both = [await R.route([day.from, day.to], false), await R.route(via, false)];
+    var through = day.via || [], order = function (a, b) { return a.idx - b.idx; };
+    var via = [day.from].concat(chosen.concat(through).sort(order), [day.to]);
+    var both = [await R.route([day.from].concat(through, [day.to]), false), await R.route(via, false)];
     return {
       distance: Math.max(0, both[1].routes[0].distance - both[0].routes[0].distance),
       duration: Math.max(0, both[1].routes[0].duration - both[0].routes[0].duration) * plan.speedFactor
@@ -313,10 +361,15 @@
 
   // Closures that lie along the route (not ones on a road that only crosses it), in the direction
   // driven, on the day they are reached. Each has the plan day and its stretch of the route.
+  // Goes day by day, because a round trip drives the same road twice.
   function closuresOnRoute(list, plan) {
+    return plan.days.reduce(function (all, day) { return all.concat(closuresOnDay(list, plan, day)); }, []);
+  }
+
+  function closuresOnDay(list, plan, day) {
     var coords = plan.coords, D = plan.D, cell = 0.02, grid = {};
-    // The route's straight pieces by map square, so each closure only looks at the ones close by.
-    for (var i = 0; i + 1 < coords.length; i++) {
+    // The day's straight pieces by map square, so each closure only looks at the ones close by.
+    for (var i = day.from.idx; i < day.to.idx; i++) {
       var a = coords[i], b = coords[i + 1];
       for (var x = Math.floor(Math.min(a[0], b[0]) / cell - 0.05); x <= Math.floor(Math.max(a[0], b[0]) / cell + 0.05); x++)
         for (var y = Math.floor(Math.min(a[1], b[1]) / cell - 0.05); y <= Math.floor(Math.max(a[1], b[1]) / cell + 0.05); y++)
@@ -346,9 +399,8 @@
         var ex = (to[0] - from[0]) * Math.cos(from[1] * Math.PI / 180), ny = to[1] - from[1];
         if ((ex * h[0] + ny * h[1]) / (Math.hypot(ex, ny) || 1) < -0.3) return;                  // the other side of the road
       }
-      var day = plan.days.filter(function (d) { return first.idx >= d.from.idx && first.idx < d.to.idx; })[0] || plan.days[plan.days.length - 1];
       if (c.start.slice(0, 10) > day.date || (c.end && c.end < day.date + 'T14:00')) return;
-      if (out.some(function (o) { return o.day === day.n && o.closure.road === c.road && Math.abs(o.from.at - first.at) < 2000; })) return;
+      if (out.some(function (o) { return o.closure.road === c.road && Math.abs(o.from.at - first.at) < 2000; })) return;
       out.push({ closure: c, day: day.n, from: first, to: last });
     });
     return out.sort(function (p, q) { return p.from.at - q.from.at; });
@@ -424,12 +476,12 @@
 
   function gpx(plan, chosen) {
     var pts = plan.stops.map(function (s, i) {
-      return { lat: s.lat, lon: s.lon, name: (i === 0 ? 'Start: ' : i === plan.stops.length - 1 ? 'End: ' : 'Night ' + i + ': ') + s.name };
+      return { lat: s.lat, lon: s.lon, name: (i === 0 ? 'Start: ' : i === plan.stops.length - 1 ? 'End: ' : 'Sleep: ') + s.name };
     }).concat(chosen.map(function (s) { return { lat: s.lat, lon: s.lon, name: s.title }; }));
     var line = plan.coords.filter(function (c, i) { return i % 5 === 0 || i === plan.coords.length - 1; });
     return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Roadward" xmlns="http://www.topografix.com/GPX/1/1">\n' +
       pts.map(function (p) { return '<wpt lat="' + p.lat + '" lon="' + p.lon + '"><name>' + xml(p.name) + '</name></wpt>'; }).join('\n') +
-      '\n<trk><name>' + xml(plan.start.name + ' to ' + plan.end.name) + '</name><trkseg>\n' +
+      '\n<trk><name>' + xml(plan.title) + '</name><trkseg>\n' +
       line.map(function (c) { return '<trkpt lat="' + c[1] + '" lon="' + c[0] + '"/>'; }).join('\n') + '\n</trkseg></trk>\n</gpx>\n';
   }
 
@@ -446,16 +498,19 @@
     return out;
   }
 
-  function ics(plan, chosenByDay, pageUrl) {
+  function ics(plan, chosenByDay, pageUrl, booked) {
     var stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
     var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Roadward//Trip planner//EN'];
     plan.days.forEach(function (d) {
       var sights = (chosenByDay[d.n] || []).map(function (s) { return s.title; });
       var note = R.fmtMiles(d.distance) + ' miles, about ' + R.fmtDuration(d.duration) + ' of driving.' +
-        (sights.length ? '\nStops: ' + sights.join(', ') + '.' : '') + '\n' + pageUrl;
+        (sights.length ? '\nStops: ' + sights.join(', ') + '.' : '') + (booked && booked[d.to.name] ? '\nBooked: ' + booked[d.to.name] : '') + '\n' + pageUrl;
       lines.push('BEGIN:VEVENT', 'UID:' + d.date + '-' + d.to.lat.toFixed(4) + d.to.lon.toFixed(4) + '@roadward', 'DTSTAMP:' + stamp,
         'DTSTART;VALUE=DATE:' + d.date.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + R.addDays(d.date, 1).replace(/-/g, ''),
         'SUMMARY:' + icsText('Drive ' + d.from.name + ' to ' + d.to.name), 'LOCATION:' + icsText(d.to.name), 'DESCRIPTION:' + icsText(note), 'END:VEVENT');
+      if (d.to.nights > 1) lines.push('BEGIN:VEVENT', 'UID:' + d.date + '-stay-' + d.to.lat.toFixed(4) + d.to.lon.toFixed(4) + '@roadward', 'DTSTAMP:' + stamp,
+        'DTSTART;VALUE=DATE:' + R.addDays(d.date, 1).replace(/-/g, ''), 'DTEND;VALUE=DATE:' + R.addDays(d.date, d.to.nights).replace(/-/g, ''),
+        'SUMMARY:' + icsText('In ' + d.to.name), 'LOCATION:' + icsText(d.to.name), 'DESCRIPTION:' + icsText(pageUrl), 'END:VEVENT');
     });
     return lines.concat('END:VCALENDAR').map(fold).join('\r\n') + '\r\n';
   }
@@ -487,7 +542,7 @@
     ['Boston, MA', 'Bar Harbor, ME', 4], ['Minneapolis, MN', 'Bozeman, MT', 7], ['Dallas, TX', 'Marfa, TX', 5]
   ];
 
-  var api = { SURPRISES: SURPRISES, photoUrl: photoUrl, lodging: lodging, eats: eats, loadClosures: loadClosures, closures: closures, closuresOnRoute: closuresOnRoute, sameRoad: sameRoad, cleanEats: cleanEats, dinnerHours: dinnerHours, countStays: countStays, cleanLodging: cleanLodging, LODGING: LODGING, bookingUrl: bookingUrl, mapsSearch: mapsSearch, webUrl: webUrl, trustedSite: trustedSite,
+  var api = { SURPRISES: SURPRISES, photoUrl: photoUrl, lodging: lodging, eats: eats, breaks: breaks, sightsForPlan: sightsForPlan, sightsAround: sightsAround, loadClosures: loadClosures, closures: closures, closuresOnRoute: closuresOnRoute, sameRoad: sameRoad, cleanEats: cleanEats, dinnerHours: dinnerHours, countStays: countStays, cleanLodging: cleanLodging, LODGING: LODGING, bookingUrl: bookingUrl, mapsSearch: mapsSearch, webUrl: webUrl, trustedSite: trustedSite,
     sightsNearRoute: sightsNearRoute, bigDetours: bigDetours, pickSights: pickSights, THEMES: THEMES, detour: detour, sunset: sunset, daylight: daylight,
     statesCrossed: statesCrossed, roadLinks: roadLinks, fuel: fuel, gpx: gpx, ics: ics, bingo: bingo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
