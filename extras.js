@@ -140,7 +140,7 @@
     var now = (spans || []).filter(function (s) { return s[0] <= 1110 && s[1] > 1110; })[0];
     if (!now) return { open: false };
     var h = Math.floor(now[1] / 60) % 24, min = now[1] % 60;
-    return { open: true, until: now[1] - now[0] >= 1440 ? null : h === 0 && !min ? 'midnight' : (h % 12 || 12) + (min ? ':' + ('0' + min).slice(-2) : '') + (h < 12 ? ' AM' : ' PM') };
+    return { open: true, until: now[1] - now[0] >= 1440 || now[1] > 1440 + 300 ? null : h === 0 && !min ? 'midnight' : (h % 12 || 12) + (min ? ':' + ('0' + min).slice(-2) : '') + (h < 12 ? ' AM' : ' PM') };
   }
 
   // Places for dinner near a stop: local kitchens before chains, and places listed as open at
