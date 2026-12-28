@@ -21,7 +21,8 @@
 <div class="hero"><div class="wrap"><h1>Where are you driving?</h1><p>Get a day-by-day plan with a town for each night, places to sleep and good reasons to pull over.</p></div></div>
 
 <main class="wrap">
-<form id="f" class="planner">
+<div id="folded" class="planner folded noprint" hidden><b id="folded-text"></b><button id="edit" type="button">Edit</button></div>
+<form id="f" class="planner" tabindex="-1">
   <div class="row">
     <label class="wide">Start <input name="from" list="towns" required placeholder="Kansas City, MO" autocomplete="off"></label>
     <label class="wide">Destination <input name="to" list="towns" required placeholder="Salt Lake City, UT" autocomplete="off"></label>
@@ -38,7 +39,7 @@
     <input name="hours" type="hidden" value="7">
     <label>Sleep in <select name="sleep"><option value="hotel">Hotels, motels</option><option value="camp">Campgrounds</option></select></label>
   </div>
-  <div class="go"><button id="go" class="primary" type="submit">Plan my trip</button><button id="surprise" type="button">Surprise me</button></div>
+  <div class="go"><button id="go" class="primary" type="submit">Plan my trip</button><button id="surprise" type="button">Surprise me</button><button id="keep" type="button" hidden>Keep this plan</button></div>
 </form>
 <datalist id="towns"></datalist>
 

@@ -60,6 +60,20 @@
     showBack();
   }
 
+  function fold(on) {
+    f.hidden = on;
+    $('folded').hidden = !on;
+    $('keep').hidden = on || !trip;
+    document.body.classList.toggle('planned', on);
+    if (on && trip) {
+      var p = trip.plan;
+      $('folded-text').textContent = p.title + ', ' + p.totalDays + (p.totalDays === 1 ? ' day' : ' days') + ', ' + R.fmtDate(p.days[0].date);
+    }
+  }
+
+  $('edit').addEventListener('click', function () { fold(false); f.focus(); });
+  $('keep').addEventListener('click', function () { fillForm(trip.opts); fold(true); $('edit').focus(); });
+
   $('add-via').addEventListener('click', function () { viaRow().querySelector('input').focus(); });
   $('vias').addEventListener('click', function (ev) { if (ev.target.closest('.via-remove')) { ev.target.closest('.via').remove(); $('add-via').focus(); } });
   f.elements.back.addEventListener('change', showBack);
@@ -708,7 +722,7 @@
     rows.catch(function () { /* reported on the page */ });
     btn.disabled = $('surprise').disabled = true;
     statusEl.classList.toggle('floating', !!keepNight);
-    if (!keepNight) { out.innerHTML = ''; trip = null; }   // stops lookups still running for the old trip
+    if (!keepNight) { out.innerHTML = ''; trip = null; $('keep').hidden = true; }   // stops lookups still running for the old trip
     try {
       var outlines = fetch('states-us.json').then(function (r) { return r.json(); }).catch(function () { return {}; });
       var plan = await R.buildPlan(Object.assign({ beds: function (stop, coords) { return X.countStays(stop, opts.sleep, coords); } }, opts), status);
@@ -718,6 +732,8 @@
       var mine = trip;
       saveLink();
       render();
+      fold(true);
+      if (!keepNight) window.scrollTo(0, 0);
       if (keepNight) { var s = out.querySelector('[data-night="' + keepNight + '"]'); if (s) { s.scrollIntoView({ block: 'center' }); s.focus({ preventScroll: true }); } }
       renderBreaks(mine).catch(function () { /* the plan works without them */ });
       renderStays(mine).then(function () { if (trip === mine && me === runNo) return renderEats(mine); }).
@@ -728,6 +744,7 @@
     } catch (err) {
       if (me !== runNo) return;
       status(err.message || 'Something went wrong. Please try again in a minute.', true);
+      if (!keepNight) fold(false);
     } finally { if (me === runNo) btn.disabled = $('surprise').disabled = false; }
   }
 

@@ -39,5 +39,6 @@ footer p { max-width:70ch; }
 .trip .meta { color:var(--muted); font-size:.92rem; }
 section { margin-top:40px; }
 section > h2 { font-size:1.5rem; }
+[hidden] { display:none !important; }
 @media (max-width:640px) { .planner .row { grid-template-columns:1fr 1fr; } .hero { padding-top:20px; } }
 @media print { .top,.hero,.planner,.noprint,footer { display:none !important; } body { background:#fff; font-size:11pt; } .wrap { max-width:none; padding:0; } }
