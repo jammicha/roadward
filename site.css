@@ -42,6 +42,7 @@ section > h2 { font-size:1.5rem; }
 .here { min-height:36px; padding:4px 0; border:0; background:none; text-decoration:underline; }
 .here:hover { background:none; }
 #here-note { display:block; color:var(--muted); }
+.surprise { margin:14px 0 0; color:var(--muted); }
 [hidden] { display:none !important; }
 @media (max-width:640px) { .planner .row { grid-template-columns:1fr 1fr; } .hero { padding-top:20px; } }
 @media print { .top,.hero,.planner,.noprint,footer { display:none !important; } body { background:#fff; font-size:11pt; } .wrap { max-width:none; padding:0; } }

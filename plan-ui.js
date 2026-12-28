@@ -771,14 +771,35 @@
 
   f.addEventListener('submit', function (ev) { ev.preventDefault(); run(readForm()); });
 
-  $('surprise').addEventListener('click', function () {
+  var lastSurprise = '';
+  function typedTrip() {
+    return [f.elements.from.value, f.elements.to.value].concat(readVias().map(function (v) { return v.query; })).join(' ').trim();
+  }
+  function calmSurprise() {
+    delete $('surprise').dataset.sure;
+    $('surprise').textContent = 'Surprise me';
+  }
+  function surprise() {
+    calmSurprise();
     var s, now = f.elements.to.value;
     do s = SURPRISES[Math.floor(Math.random() * SURPRISES.length)]; while (s[1] === now);
     f.elements.from.value = s[0]; f.elements.to.value = s[1]; f.elements.hours.value = s[2]; f.elements.days.value = '';
     showSteps();
     $('vias').textContent = '';
+    lastSurprise = typedTrip();
     run(readForm());
-  });
+  }
+  function askSurprise() {
+    var typed = typedTrip();
+    if (typed && typed !== lastSurprise && !$('surprise').dataset.sure) {
+      $('surprise').dataset.sure = '1';
+      $('surprise').textContent = 'Replace the trip you typed?';
+      return;
+    }
+    surprise();
+  }
+  $('surprise').addEventListener('click', askSurprise);
+  $('surprise').addEventListener('blur', calmSurprise);
 
   // ---------- open from a link ----------
 
@@ -800,7 +821,7 @@
   q.getAll('via').forEach(function (v) { var m = v.split('|'); viaRow({ query: m[0], nights: Math.min(14, parseInt(m[1], 10) || 0), home: m[2] === 'home' }); });
   showBack();
   showSaved();
-  if (q.get('surprise')) $('surprise').click();
+  if (q.get('surprise')) surprise();
   else if (q.get('from') && q.get('to')) {
     var o = readForm();
     q.forEach(function (v, k) { var m = /^night(\d+)$/.exec(k); if (m) o.stay[m[1]] = v; });
