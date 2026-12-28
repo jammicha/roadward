@@ -19,7 +19,7 @@
 
   function readForm() {
     var d = new FormData(f);
-    return { from: d.get('from').trim(), to: d.get('to').trim(), date: d.get('date'), hours: parseFloat(d.get('hours')), days: parseInt(d.get('days'), 10) || 0, sleep: d.get('sleep'), stay: {}, leave: {},
+    return { from: d.get('from').trim(), to: d.get('to').trim(), date: d.get('date'), hours: parseFloat(d.get('hours')), days: parseInt(d.get('days'), 10) || 0, sleep: d.get('sleep'), stay: {}, leave: {}, leaveat: +d.get('leaveat') || 480,
              via: readVias(), back: !!d.get('back'), toNights: Math.max(1, parseInt(d.get('tonights'), 10) || 1) };
   }
 
@@ -53,6 +53,7 @@
   function fillForm(o) {
     ['from', 'to', 'date', 'hours', 'sleep'].forEach(function (k) { if (o[k]) f.elements[k].value = o[k]; });
     f.elements.days.value = o.days || '';
+    f.elements.leaveat.value = o.leaveat || 480;
     f.elements.back.checked = !!o.back;
     f.elements.tonights.value = o.toNights || 1;
     $('vias').textContent = '';
@@ -103,6 +104,7 @@
     var o = trip.opts, q = new URLSearchParams({ from: o.from, to: o.to, date: o.date });
     if (o.days) q.set('days', o.days); else q.set('hours', o.hours);
     if (o.sleep === 'camp') q.set('sleep', 'camp');
+    if (o.leaveat && o.leaveat !== 480) q.set('leave', o.leaveat);
     Object.keys(o.stay).forEach(function (k) { q.set('night' + k, o.stay[k]); });
     Object.keys(o.leave || {}).forEach(function (k) { q.set('leave' + k, o.leave[k]); });
     o.via.forEach(function (v) { q.append('via', v.query + '|' + v.nights + (v.home ? '|home' : '')); });
@@ -415,7 +417,7 @@
       return !own.some(function (o) { return Math.abs(into(s) - o) < 1800; });
     }).map(function (s) { return { name: s.name, into: into(s), kind: 'break' }; })
       .concat(chosenFor(n).concat(d.via).map(function (s) { return { name: s.name, into: into(s), kind: 'stop' }; }));
-    var leave = trip.opts.leave && trip.opts.leave[n] || 480;
+    var leave = trip.opts.leave && trip.opts.leave[n] || trip.opts.leaveat || 480;
     var asked = {
       date: d.date, leave: leave, fromTz: fromTz, toTz: toTz,
       drive: d.duration, breaksMin: L.breaksMin, extraSec: det ? det.duration : 0, stops: stops,
@@ -780,10 +782,19 @@
 
   // ---------- open from a link ----------
 
+  function usualLeave() {
+    var v = q.get('days') || q.get('hours') ? q.get('leave') : store('rw-leave');
+    var n = +v;
+    return v && n >= 240 && n <= 1200 && n % 30 === 0 ? n : 480;
+  }
+
   var q = new URLSearchParams(location.search), today = new Date().toISOString().slice(0, 10);
   ['from', 'to', 'hours', 'days'].forEach(function (k) { if (q.get(k)) f.elements[k].value = q.get(k); });
   f.elements.date.value = q.get('date') || R.addDays(today, 7);
   showSteps();
+  f.elements.leaveat.innerHTML = Times.leaveOptions().map(function (o) { return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('');
+  f.elements.leaveat.value = usualLeave();
+  f.elements.leaveat.addEventListener('change', function () { store('rw-leave', f.elements.leaveat.value); });
   if (q.get('sleep') === 'camp') f.elements.sleep.value = 'camp';
   if (q.get('back')) { f.elements.back.checked = true; f.elements.tonights.value = Math.max(1, parseInt(q.get('tonights'), 10) || 1); }
   q.getAll('via').forEach(function (v) { var m = v.split('|'); viaRow({ query: m[0], nights: Math.min(14, parseInt(m[1], 10) || 0), home: m[2] === 'home' }); });
