@@ -58,6 +58,7 @@
     $('vias').textContent = '';
     (o.via || []).forEach(viaRow);
     showBack();
+    showSteps();
   }
 
   function fold(on) {
@@ -73,6 +74,24 @@
 
   $('edit').addEventListener('click', function () { fold(false); f.focus(); });
   $('keep').addEventListener('click', function () { fillForm(trip.opts); fold(true); $('edit').focus(); });
+
+  function showSteps() {
+    var n = +f.elements.days.value || 0;
+    f.querySelector('[data-step="-1"]').disabled = !n;
+    f.querySelector('[data-step="1"]').disabled = n >= 30;
+  }
+
+  function stepDays(by) {
+    var n = Math.max(0, Math.min(30, (+f.elements.days.value || 0) + by));
+    f.elements.days.value = n === 0 ? '' : String(n);
+    showSteps();
+  }
+
+  f.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-step]');
+    if (b) stepDays(+b.getAttribute('data-step'));
+  });
+  f.elements.days.addEventListener('input', showSteps);
 
   $('add-via').addEventListener('click', function () { viaRow().querySelector('input').focus(); });
   $('vias').addEventListener('click', function (ev) { if (ev.target.closest('.via-remove')) { ev.target.closest('.via').remove(); $('add-via').focus(); } });
@@ -754,6 +773,7 @@
     var s, now = f.elements.to.value;
     do s = SURPRISES[Math.floor(Math.random() * SURPRISES.length)]; while (s[1] === now);
     f.elements.from.value = s[0]; f.elements.to.value = s[1]; f.elements.hours.value = s[2]; f.elements.days.value = '';
+    showSteps();
     $('vias').textContent = '';
     run(readForm());
   });
@@ -763,6 +783,7 @@
   var q = new URLSearchParams(location.search), today = new Date().toISOString().slice(0, 10);
   ['from', 'to', 'hours', 'days'].forEach(function (k) { if (q.get(k)) f.elements[k].value = q.get(k); });
   f.elements.date.value = q.get('date') || R.addDays(today, 7);
+  showSteps();
   if (q.get('sleep') === 'camp') f.elements.sleep.value = 'camp';
   if (q.get('back')) { f.elements.back.checked = true; f.elements.tonights.value = Math.max(1, parseInt(q.get('tonights'), 10) || 1); }
   q.getAll('via').forEach(function (v) { var m = v.split('|'); viaRow({ query: m[0], nights: Math.min(14, parseInt(m[1], 10) || 0), home: m[2] === 'home' }); });

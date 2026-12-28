@@ -101,3 +101,10 @@
 
 .folded { display:flex; align-items:center; justify-content:space-between; gap:8px 16px; margin-top:16px; padding:10px 18px; }
 .planned .hero, .planned .surprise { display:none; }
+
+.planner .stepper { display:grid; grid-template-columns:44px 1fr 44px; gap:4px; margin-top:4px; }
+.stepper button { padding:0; font-size:1.3rem; }
+.stepper input { min-width:0; padding:9px 4px; text-align:center; appearance:textfield; -moz-appearance:textfield; }
+.stepper input::-webkit-inner-spin-button { display:none; }
+.stepper input::placeholder { color:var(--ink); opacity:1; }
+@media (max-width:640px) { .planner .days, .planner .sleep { grid-column:span 2; } }
