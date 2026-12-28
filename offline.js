@@ -38,9 +38,19 @@ function start() {
   }
 }
 
+function stripPace(list) {
+  var out = [];
+  for (var i = 0; i < list.length; i++) {
+    var part = list[i];
+    if (part === '' || part.indexOf('pace=') === 0) continue;
+    out.push(part);
+  }
+  return out;
+}
+
 function sameTrip(a, b) {
-  var pa = String(a == null ? '' : a).replace(/^\?/, '').split('&');
-  var pb = String(b == null ? '' : b).replace(/^\?/, '').split('&');
+  var pa = stripPace(String(a == null ? '' : a).replace(/^\?/, '').split('&'));
+  var pb = stripPace(String(b == null ? '' : b).replace(/^\?/, '').split('&'));
   if (pa.length !== pb.length) return false;
   pa.sort();
   pb.sort();

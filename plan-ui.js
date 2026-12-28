@@ -19,7 +19,7 @@
 
   function readForm() {
     var d = new FormData(f);
-    return { from: d.get('from').trim(), to: d.get('to').trim(), date: d.get('date'), hours: parseFloat(d.get('hours')), days: parseInt(d.get('days'), 10) || 0, pace: d.get('pace'), sleep: d.get('sleep'), stay: {}, leave: {},
+    return { from: d.get('from').trim(), to: d.get('to').trim(), date: d.get('date'), hours: parseFloat(d.get('hours')), days: parseInt(d.get('days'), 10) || 0, sleep: d.get('sleep'), stay: {}, leave: {},
              via: readVias(), back: !!d.get('back'), toNights: Math.max(1, parseInt(d.get('tonights'), 10) || 1) };
   }
 
@@ -51,7 +51,7 @@
   }
 
   function fillForm(o) {
-    ['from', 'to', 'date', 'hours', 'pace', 'sleep'].forEach(function (k) { if (o[k]) f.elements[k].value = o[k]; });
+    ['from', 'to', 'date', 'hours', 'sleep'].forEach(function (k) { if (o[k]) f.elements[k].value = o[k]; });
     f.elements.days.value = o.days || '';
     f.elements.back.checked = !!o.back;
     f.elements.tonights.value = o.toNights || 1;
@@ -67,7 +67,7 @@
   f.elements.to.addEventListener('change', function () { f.elements.hours.value = 7; });
 
   function saveLink() {
-    var o = trip.opts, q = new URLSearchParams({ from: o.from, to: o.to, date: o.date, pace: o.pace });
+    var o = trip.opts, q = new URLSearchParams({ from: o.from, to: o.to, date: o.date });
     if (o.days) q.set('days', o.days); else q.set('hours', o.hours);
     if (o.sleep === 'camp') q.set('sleep', 'camp');
     Object.keys(o.stay).forEach(function (k) { q.set('night' + k, o.stay[k]); });
@@ -746,7 +746,6 @@
   var q = new URLSearchParams(location.search), today = new Date().toISOString().slice(0, 10);
   ['from', 'to', 'hours', 'days'].forEach(function (k) { if (q.get(k)) f.elements[k].value = q.get(k); });
   f.elements.date.value = q.get('date') || R.addDays(today, 7);
-  if (q.get('pace') === 'over10') f.elements.pace.value = 'over10';
   if (q.get('sleep') === 'camp') f.elements.sleep.value = 'camp';
   if (q.get('back')) { f.elements.back.checked = true; f.elements.tonights.value = Math.max(1, parseInt(q.get('tonights'), 10) || 1); }
   q.getAll('via').forEach(function (v) { var m = v.split('|'); viaRow({ query: m[0], nights: Math.min(14, parseInt(m[1], 10) || 0), home: m[2] === 'home' }); });

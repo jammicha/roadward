@@ -15,8 +15,6 @@
   // Checked Dec 21, 2026 on 9 US routes against typical published drive times: real
   // driving took 0.80-0.93 of OSRM's time (median about 0.83). 0.87 errs on the long side, so a day rarely runs over your limit.
   var SPEED_FACTOR = 0.87;
-  // Driving pace relative to the speed limit, as chosen on the form.
-  var PACE = { limit: 1, over10: 1.1 };
   var MAX_TOWN_KM = 8;      // a night's town must be within ~5 miles of the route
 
   var Days = typeof require === 'function' ? require('./days.js') : root.RoadwardDays;
@@ -409,7 +407,7 @@
     }
     progress('Getting the route…');
     var whole = await route(points, true), r0 = whole.routes[0], coords = r0.geometry.coordinates;
-    var factor = SPEED_FACTOR / (PACE[opts.pace] || 1), dur = [], dist = [], at = [0];
+    var factor = SPEED_FACTOR, dur = [], dist = [], at = [0];
     r0.legs.forEach(function (l) {
       dur = dur.concat(l.annotation.duration); dist = dist.concat(l.annotation.distance);
       at.push(dur.length);
@@ -473,7 +471,7 @@
     fmtMiles: fmtMiles, fmtDuration: fmtDuration, fmtDate: fmtDate, placeName: placeName,
     esc: esc, osrmUrl: osrmUrl, meteoUrl: meteoUrl, googleUrl: googleUrl, buildPlan: buildPlan,
     cumulative: cumulative, townsNearRoute: townsNearRoute, chooseStops: chooseStops, km: km, findTown: findTown, loadTowns: loadTowns, nominatim: nominatim, route: route,
-    splitIndex: splitIndex, sanityWarnings: sanityWarnings, SPEED_FACTOR: SPEED_FACTOR, PACE: PACE
+    splitIndex: splitIndex, sanityWarnings: sanityWarnings, SPEED_FACTOR: SPEED_FACTOR
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Roadward = api;

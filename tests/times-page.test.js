@@ -43,7 +43,7 @@ assert.strictEqual(make({})(2, null, null), '<p class="muted">Your times for thi
 days[1].wx = { tz: 'America/Denver' };
 assert.ok(/\.leave\s*\{[^}]*max-width:\s*12em/.test(css), 'plan.css: .leave needs max-width:12em');
 
-const link = leave => { let out = ''; new Function('trip', 'history', cut('saveLink') + '\nsaveLink();')({ opts: { from: 'A', to: 'B', date: '2027-01-01', days: 2, pace: 'limit', stay: {}, via: [], leave }, chosen: new Set() }, { replaceState: (a, b, u) => { out = u; } }); return out; };
+const link = leave => { let out = ''; new Function('trip', 'history', cut('saveLink') + '\nsaveLink();')({ opts: { from: 'A', to: 'B', date: '2027-01-01', days: 2, stay: {}, via: [], leave }, chosen: new Set() }, { replaceState: (a, b, u) => { out = u; } }); return out; };
 has(link({ 2: 570 }), 'leave2=570'); assert.ok(!/leave/.test(link({})) && !/leave/.test(link(undefined)));
 has(cut('readForm'), 'leave: {}');
 has(ui, "'<div id=\"times' + n + '\"></div>", 'render(): no place for the times');

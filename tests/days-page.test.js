@@ -31,9 +31,13 @@ assert.ok((ui.match(/arrival\(p\)/g) || []).length >= 2, 'plan-ui.js: render() d
 
 const link = opts => {
   let out = '';
-  new Function('trip', 'history', cut('saveLink') + '\nsaveLink();')({ opts: Object.assign({ from: 'A', to: 'B', date: '2027-01-01', pace: 'limit', stay: {}, via: [] }, opts), chosen: new Set() }, { replaceState: (a, b, u) => { out = u; } });
+  new Function('trip', 'history', cut('saveLink') + '\nsaveLink();')({ opts: Object.assign({ from: 'A', to: 'B', date: '2027-01-01', stay: {}, via: [] }, opts), chosen: new Set() }, { replaceState: (a, b, u) => { out = u; } });
   return new URLSearchParams(out);
 };
 assert.deepStrictEqual([link({ days: 3, hours: 7 }).get('days'), link({ days: 3, hours: 7 }).get('hours')], ['3', null]);
 assert.deepStrictEqual([link({ days: 0, hours: 5 }).get('days'), link({ days: 0, hours: 5 }).get('hours')], [null, '5']);
+// the pace setting is gone, from the form, the links and the sums
+for (const f of ['plan.html', 'plan-ui.js', 'planner.js']) assert.ok(!/\bpace\b/i.test(require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8')), f + ': still mentions the pace');
+assert.ok(!('PACE' in require('../planner.js')), 'planner.js: still exports PACE');
+assert.strictEqual(link({ days: 3 }).get('pace'), null);
 console.log('days page tests passed');

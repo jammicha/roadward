@@ -20,6 +20,9 @@ const O = require('../offline.js');
   assert.ok(O.sameTrip('a=1', '?a=1'));
   assert.ok(!O.sameTrip('?a=1&b=2', '?a=1&b=3'));
   assert.ok(!O.sameTrip('?a=1', '?a=1&see=x'));
+  // trips saved before the pace setting went away still have it in their address
+  assert.ok(O.sameTrip('?a=1&pace=limit&b=2', '?b=2&a=1') && O.sameTrip('?a=1', '?pace=over10&a=1') && O.sameTrip('?pace=limit', ''));
+  assert.ok(!O.sameTrip('?a=1&pace=limit', '?a=2') && !O.sameTrip('?a=1&apace=2', '?a=1') && !O.sameTrip('?a=1&see=pace=x', '?a=1'));
 
   O.start();
   assert.strictEqual(registered, 'sw.js');
