@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 22
       - name: Unit tests
-        run: node tests/planner.test.js && node tests/extras.test.js && node tests/packing.test.js && node tests/plates.test.js && node tests/days.test.js && node tests/days-plan.test.js && node tests/days-page.test.js && node tests/sw.test.js && node tests/offline.test.js && node tests/offline-page.test.js && node tests/day-times.test.js && node tests/times-page.test.js && node tests/road-weather.test.js && node tests/road-page.test.js
+        run: node tests/planner.test.js && node tests/extras.test.js && node tests/packing.test.js && node tests/plates.test.js && node tests/days.test.js && node tests/days-plan.test.js && node tests/days-page.test.js && node tests/sw.test.js && node tests/offline.test.js && node tests/offline-page.test.js && node tests/day-times.test.js && node tests/times-page.test.js && node tests/road-weather.test.js && node tests/road-page.test.js && node tests/here.test.js && node tests/fold.test.js && node tests/steps.test.js && node tests/leave.test.js && node tests/surprise.test.js
       - name: Live route check (OSRM, Nominatim, Open-Meteo)
         run: node tests/live-check.js
       - name: Live lodging and sights check (all Surprise me trips)

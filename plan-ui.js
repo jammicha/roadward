@@ -19,7 +19,7 @@
 
   function readForm() {
     var d = new FormData(f);
-    return { from: d.get('from').trim(), to: d.get('to').trim(), date: d.get('date'), hours: parseFloat(d.get('hours')), days: parseInt(d.get('days'), 10) || 0, sleep: d.get('sleep'), stay: {}, leave: {},
+    return { from: d.get('from').trim(), to: d.get('to').trim(), date: d.get('date'), hours: parseFloat(d.get('hours')), days: parseInt(d.get('days'), 10) || 0, sleep: d.get('sleep'), stay: {}, leave: {}, leaveat: +d.get('leaveat') || 480,
              via: readVias(), back: !!d.get('back'), toNights: Math.max(1, parseInt(d.get('tonights'), 10) || 1) };
   }
 
@@ -53,12 +53,46 @@
   function fillForm(o) {
     ['from', 'to', 'date', 'hours', 'sleep'].forEach(function (k) { if (o[k]) f.elements[k].value = o[k]; });
     f.elements.days.value = o.days || '';
+    f.elements.leaveat.value = o.leaveat || 480;
     f.elements.back.checked = !!o.back;
     f.elements.tonights.value = o.toNights || 1;
     $('vias').textContent = '';
     (o.via || []).forEach(viaRow);
     showBack();
+    showSteps();
   }
+
+  function fold(on) {
+    f.hidden = on;
+    $('folded').hidden = !on;
+    $('keep').hidden = on || !trip;
+    document.body.classList.toggle('planned', on);
+    if (on && trip) {
+      var p = trip.plan;
+      $('folded-text').textContent = p.title + ', ' + p.totalDays + (p.totalDays === 1 ? ' day' : ' days') + ', ' + R.fmtDate(p.days[0].date);
+    }
+  }
+
+  $('edit').addEventListener('click', function () { fold(false); f.focus(); });
+  $('keep').addEventListener('click', function () { fillForm(trip.opts); fold(true); $('edit').focus(); });
+
+  function showSteps() {
+    var n = +f.elements.days.value || 0;
+    f.querySelector('[data-step="-1"]').disabled = !n;
+    f.querySelector('[data-step="1"]').disabled = n >= 30;
+  }
+
+  function stepDays(by) {
+    var n = Math.max(0, Math.min(30, (+f.elements.days.value || 0) + by));
+    f.elements.days.value = n === 0 ? '' : String(n);
+    showSteps();
+  }
+
+  f.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-step]');
+    if (b) stepDays(+b.getAttribute('data-step'));
+  });
+  f.elements.days.addEventListener('input', showSteps);
 
   $('add-via').addEventListener('click', function () { viaRow().querySelector('input').focus(); });
   $('vias').addEventListener('click', function (ev) { if (ev.target.closest('.via-remove')) { ev.target.closest('.via').remove(); $('add-via').focus(); } });
@@ -70,6 +104,7 @@
     var o = trip.opts, q = new URLSearchParams({ from: o.from, to: o.to, date: o.date });
     if (o.days) q.set('days', o.days); else q.set('hours', o.hours);
     if (o.sleep === 'camp') q.set('sleep', 'camp');
+    if (o.leaveat && o.leaveat !== 480) q.set('leave', o.leaveat);
     Object.keys(o.stay).forEach(function (k) { q.set('night' + k, o.stay[k]); });
     Object.keys(o.leave || {}).forEach(function (k) { q.set('leave' + k, o.leave[k]); });
     o.via.forEach(function (v) { q.append('via', v.query + '|' + v.nights + (v.home ? '|home' : '')); });
@@ -382,7 +417,7 @@
       return !own.some(function (o) { return Math.abs(into(s) - o) < 1800; });
     }).map(function (s) { return { name: s.name, into: into(s), kind: 'break' }; })
       .concat(chosenFor(n).concat(d.via).map(function (s) { return { name: s.name, into: into(s), kind: 'stop' }; }));
-    var leave = trip.opts.leave && trip.opts.leave[n] || 480;
+    var leave = trip.opts.leave && trip.opts.leave[n] || trip.opts.leaveat || 480;
     var asked = {
       date: d.date, leave: leave, fromTz: fromTz, toTz: toTz,
       drive: d.duration, breaksMin: L.breaksMin, extraSec: det ? det.duration : 0, stops: stops,
@@ -708,7 +743,7 @@
     rows.catch(function () { /* reported on the page */ });
     btn.disabled = $('surprise').disabled = true;
     statusEl.classList.toggle('floating', !!keepNight);
-    if (!keepNight) { out.innerHTML = ''; trip = null; }   // stops lookups still running for the old trip
+    if (!keepNight) { out.innerHTML = ''; trip = null; $('keep').hidden = true; }   // stops lookups still running for the old trip
     try {
       var outlines = fetch('states-us.json').then(function (r) { return r.json(); }).catch(function () { return {}; });
       var plan = await R.buildPlan(Object.assign({ beds: function (stop, coords) { return X.countStays(stop, opts.sleep, coords); } }, opts), status);
@@ -718,6 +753,8 @@
       var mine = trip;
       saveLink();
       render();
+      fold(true);
+      if (!keepNight) window.scrollTo(0, 0);
       if (keepNight) { var s = out.querySelector('[data-night="' + keepNight + '"]'); if (s) { s.scrollIntoView({ block: 'center' }); s.focus({ preventScroll: true }); } }
       renderBreaks(mine).catch(function () { /* the plan works without them */ });
       renderStays(mine).then(function () { if (trip === mine && me === runNo) return renderEats(mine); }).
@@ -728,30 +765,64 @@
     } catch (err) {
       if (me !== runNo) return;
       status(err.message || 'Something went wrong. Please try again in a minute.', true);
+      if (!keepNight) fold(false);
     } finally { if (me === runNo) btn.disabled = $('surprise').disabled = false; }
   }
 
   f.addEventListener('submit', function (ev) { ev.preventDefault(); run(readForm()); });
 
-  $('surprise').addEventListener('click', function () {
+  var lastSurprise = '';
+  function typedTrip() {
+    return [f.elements.from.value, f.elements.to.value].concat(readVias().map(function (v) { return v.query; })).join(' ').trim();
+  }
+  function calmSurprise() {
+    delete $('surprise').dataset.sure;
+    $('surprise').textContent = 'Surprise me';
+  }
+  function surprise() {
+    calmSurprise();
     var s, now = f.elements.to.value;
     do s = SURPRISES[Math.floor(Math.random() * SURPRISES.length)]; while (s[1] === now);
     f.elements.from.value = s[0]; f.elements.to.value = s[1]; f.elements.hours.value = s[2]; f.elements.days.value = '';
+    showSteps();
     $('vias').textContent = '';
+    lastSurprise = typedTrip();
     run(readForm());
-  });
+  }
+  function askSurprise() {
+    var typed = typedTrip();
+    if (typed && typed !== lastSurprise && !$('surprise').dataset.sure) {
+      $('surprise').dataset.sure = '1';
+      $('surprise').textContent = 'Replace the trip you typed?';
+      $('surprise').focus();
+      return;
+    }
+    surprise();
+  }
+  $('surprise').addEventListener('click', askSurprise);
+  $('surprise').addEventListener('blur', calmSurprise);
 
   // ---------- open from a link ----------
+
+  function usualLeave() {
+    var v = q.get('days') || q.get('hours') ? q.get('leave') : store('rw-leave');
+    var n = +v;
+    return v && n >= 240 && n <= 1200 && n % 30 === 0 ? n : 480;
+  }
 
   var q = new URLSearchParams(location.search), today = new Date().toISOString().slice(0, 10);
   ['from', 'to', 'hours', 'days'].forEach(function (k) { if (q.get(k)) f.elements[k].value = q.get(k); });
   f.elements.date.value = q.get('date') || R.addDays(today, 7);
+  showSteps();
+  f.elements.leaveat.innerHTML = Times.leaveOptions().map(function (o) { return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('');
+  f.elements.leaveat.value = usualLeave();
+  f.elements.leaveat.addEventListener('change', function () { store('rw-leave', f.elements.leaveat.value); });
   if (q.get('sleep') === 'camp') f.elements.sleep.value = 'camp';
   if (q.get('back')) { f.elements.back.checked = true; f.elements.tonights.value = Math.max(1, parseInt(q.get('tonights'), 10) || 1); }
   q.getAll('via').forEach(function (v) { var m = v.split('|'); viaRow({ query: m[0], nights: Math.min(14, parseInt(m[1], 10) || 0), home: m[2] === 'home' }); });
   showBack();
   showSaved();
-  if (q.get('surprise')) $('surprise').click();
+  if (q.get('surprise')) surprise();
   else if (q.get('from') && q.get('to')) {
     var o = readForm();
     q.forEach(function (v, k) { var m = /^night(\d+)$/.exec(k); if (m) o.stay[m[1]] = v; });

@@ -21,9 +21,10 @@
 <div class="hero"><div class="wrap"><h1>Where are you driving?</h1><p>Get a day-by-day plan with a town for each night, places to sleep and good reasons to pull over.</p></div></div>
 
 <main class="wrap">
-<form id="f" class="planner">
+<div id="folded" class="planner folded noprint" hidden><b id="folded-text"></b><button id="edit" type="button">Edit</button></div>
+<form id="f" class="planner" tabindex="-1">
   <div class="row">
-    <label class="wide">Start <input name="from" list="towns" required placeholder="Kansas City, MO" autocomplete="off"></label>
+<div class="wide"><label>Start <input name="from" list="towns" required placeholder="Kansas City, MO" autocomplete="off"></label><button id="here" class="here" type="button" hidden>Use my location</button><small id="here-note" role="status"></small></div>
     <label class="wide">Destination <input name="to" list="towns" required placeholder="Salt Lake City, UT" autocomplete="off"></label>
   </div>
   <div id="vias"></div>
@@ -34,12 +35,14 @@
   </div>
   <div class="row">
     <label>First day <input name="date" type="date" required></label>
-    <label>Days to get there <input name="days" type="number" min="1" max="30" inputmode="numeric" placeholder="Suggest for me"></label>
+<label>Leave at <select name="leaveat"></select></label>
+<div class="days" role="group" aria-label="Days to get there"><label for="days">Days to get there</label><div class="stepper"><button type="button" data-step="-1" aria-label="Fewer days">−</button><input id="days" name="days" type="number" min="1" max="30" inputmode="numeric" placeholder="Suggest for me"><button type="button" data-step="1" aria-label="More days">+</button></div></div>
     <input name="hours" type="hidden" value="7">
-    <label>Sleep in <select name="sleep"><option value="hotel">Hotels, motels</option><option value="camp">Campgrounds</option></select></label>
+    <label class="sleep">Sleep in <select name="sleep"><option value="hotel">Hotels, motels</option><option value="camp">Campgrounds</option></select></label>
   </div>
-  <div class="go"><button id="go" class="primary" type="submit">Plan my trip</button><button id="surprise" type="button">Surprise me</button></div>
+  <div class="go"><button id="go" class="primary" type="submit">Plan my trip</button><button id="keep" type="button" hidden>Keep this plan</button></div>
 </form>
+<p class="surprise">No plans yet? <button id="surprise" type="button">Surprise me</button></p>
 <datalist id="towns"></datalist>
 
 <p id="offline" class="icy" hidden><strong>You’re offline.</strong> Saved trips still open from this device. The weather and road closures may be out of date, and links to other sites won’t work.</p>
@@ -50,7 +53,7 @@
 
 <footer><div class="wrap">
 <p><strong>Before you go.</strong> Drive times assume good roads and no stops. Hotel, campground and restaurant listings come from OpenStreetMap volunteers, so check that a place is open and has a room before you count on it. Check opening hours for sights, too, especially in winter.</p>
-<p>Routes: <a href="https://project-osrm.org/">OSRM</a>. Its times run long, so we show 87% of them, which came within about 10% of typical drive times on 9 test routes. Places, lodging and restaurants: <a href="https://nominatim.org/">Nominatim</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Sights: <a href="https://en.wikipedia.org/">Wikipedia</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>) and <a href="https://www.wikidata.org/">Wikidata</a>; each photo's credit is on its Wikipedia page. Towns: <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0) and <a href="https://www.naturalearthdata.com/">Natural Earth</a>. Road closures: state feeds from the US DOT's <a href="https://data.transportation.gov/d/69qe-yiui">work zone registry</a>. Weather: <a href="https://open-meteo.com/">Open-Meteo</a>.</p>
+<p>Routes: <a href="https://project-osrm.org/">OSRM</a>. Its times run long, so we show 87% of them, which came within about 10% of typical drive times on 9 test routes. Places, lodging and restaurants: <a href="https://nominatim.org/">Nominatim</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Sights: <a href="https://en.wikipedia.org/">Wikipedia</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>) and <a href="https://www.wikidata.org/">Wikidata</a>; each photo's credit is on its Wikipedia page. “Use my location” sends your position, rounded to about a mile, to Nominatim to find your town. Towns: <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0) and <a href="https://www.naturalearthdata.com/">Natural Earth</a>. Road closures: state feeds from the US DOT's <a href="https://data.transportation.gov/d/69qe-yiui">work zone registry</a>. Weather: <a href="https://open-meteo.com/">Open-Meteo</a>.</p>
 <p>These are free public services, so a plan takes about 10 seconds and can fail at busy times. <a href="https://github.com/jammicha/roadward/issues/new?template=route-request.md">Request a hand-made route</a>.</p>
 </div></footer>
 
@@ -63,6 +66,7 @@
 <script src="packing.js"></script>
 <script src="plates.js"></script>
 <script src="towns-input.js"></script>
+<script src="here.js"></script>
 <script src="offline.js"></script>
 <script src="plan-ui.js"></script>
 </body>

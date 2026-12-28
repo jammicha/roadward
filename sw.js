@@ -21,6 +21,7 @@ var SHELL = [
   'packing.js',
   'plates.js',
   'towns-input.js',
+  'here.js',
   'offline.js',
   'plan-ui.js',
   'towns-us.json',
