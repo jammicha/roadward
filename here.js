@@ -16,7 +16,7 @@
     return best && bestKm < 50 ? best[0] + ', ' + best[1] : '';
   }
 
-  function start(doc, geo, loadTowns) {
+  function start(doc, geo, loadTowns, city) {
     var btn = doc.getElementById('here'), note = doc.getElementById('here-note'), box = doc.querySelector('input[name=from]');
     if (!geo) return;
     btn.hidden = false;
@@ -30,8 +30,14 @@
       };
       geo.getCurrentPosition(function (pos) {
         loadTowns().then(function (towns) {
-          var town = nearest(towns, pos.coords.latitude, pos.coords.longitude);
-          done(town ? '' : 'There is no town near you on our list. Type your start instead.', town);
+          var lat = pos.coords.latitude, lon = pos.coords.longitude, town = nearest(towns, lat, lon);
+          if (!town) { done('There is no town near you on our list. Type your start instead.', null); return; }
+          if (!city) { done('', town); return; }
+          // The city someone is in wins over the nearest town; without an answer in 5 seconds, use it.
+          Promise.race([
+            city(towns, lat, lon).then(function (name) { return name || town; }, function () { return town; }),
+            new Promise(function (res) { setTimeout(function () { res(town); }, 5000); })
+          ]).then(function (name) { done('', name); });
         }, function () { done('The list of towns did not load. Type your start instead.', null); });
       }, function () { done('Your location is not available. Type your start instead.', null); },
       { timeout: 10000, maximumAge: 600000 });
@@ -40,5 +46,5 @@
 
   var api = { nearest: nearest, start: start };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else start(document, navigator.geolocation, function () { return window.Roadward.loadTowns({}); });
+  else start(document, navigator.geolocation, function () { return window.Roadward.loadTowns({}); }, window.Roadward.cityAt);
 })(typeof window !== 'undefined' ? window : this);
