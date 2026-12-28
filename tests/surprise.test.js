@@ -9,7 +9,7 @@ assert.ok(!/name="surprise"/.test(home), 'index.html: take the old button out of
 has(ui, "if (q.get('surprise')) surprise();", 'the link from the home page must not ask'); has(ui, "$('surprise').addEventListener('click', askSurprise)"); has(ui, "$('surprise').addEventListener('blur', calmSurprise)");
 
 const mk = (from, to, vias = []) => {
-  const f = { elements: { from: { value: from }, to: { value: to }, hours: {}, days: { value: '4' } } }, btn = { dataset: {}, textContent: 'Surprise me' }, runs = [], v = { list: vias };
+  const f = { elements: { from: { value: from }, to: { value: to }, hours: {}, days: { value: '4' } } }, btn = { dataset: {}, textContent: 'Surprise me', focused: 0, focus() { this.focused++; } }, runs = [], v = { list: vias };
   const api = new Function('f', '$', 'SURPRISES', 'readVias', 'showSteps', 'run', 'readForm', "var lastSurprise = '';\n" + ['typedTrip', 'calmSurprise', 'surprise', 'askSurprise'].map(cut).join('') + 'return { askSurprise, calmSurprise, surprise };')(
     f, id => id === 'surprise' ? btn : { set textContent(x) { v.list = []; } }, [['A', 'B', 5], ['C', 'D', 6]], () => v.list.map(q => ({ query: q })), () => {}, o => runs.push(o), () => [f.elements.from.value, f.elements.to.value, f.elements.hours.value, f.elements.days.value].join('|'));
   return Object.assign({ f, btn, runs, v }, api);
@@ -18,6 +18,7 @@ let s = mk('', ''); s.askSurprise(); assert.strictEqual(s.runs.length, 1, 'an em
 s.askSurprise(); assert.strictEqual(s.runs.length, 2, 'another surprise after a surprise: no question');
 for (const args of [['Moab, UT', ''], ['', 'Moab, UT'], ['', '', ['Moab, UT']]]) {
   s = mk(...args); s.askSurprise(); assert.deepStrictEqual([s.runs.length, s.btn.textContent, s.f.elements.from.value], [0, 'Replace the trip you typed?', args[0]]);
+  assert.strictEqual(s.btn.focused, 1, 'Safari does not focus a tapped button, so focus it, or leaving it goes unnoticed');
   s.calmSurprise(); assert.strictEqual(s.btn.textContent, 'Surprise me'); s.askSurprise(); assert.strictEqual(s.runs.length, 0, 'ask again after leaving the button');
   s.askSurprise(); assert.deepStrictEqual([s.runs.length, s.btn.textContent, s.v.list], [1, 'Surprise me', []]);
 }

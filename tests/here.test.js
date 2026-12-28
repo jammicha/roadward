@@ -19,6 +19,7 @@ has(read('sw.js'), "'here.js'", 'sw.js: keep here.js for use without a signal');
 assert.ok(!/how long you like to drive/.test(read('index.html')), 'index.html: the text still asks how long you like to drive');
 
 for (const page of ['plan.html', 'index.html']) has(read(page), '“Use my location” sends your position, rounded to about a mile, to Nominatim to find your town.', page + ': say what is sent');
+for (const page of ['plan.html', 'index.html']) assert.ok(read(page).indexOf('“Use my location” sends') > read(page).indexOf('<footer'), page + ': say it in the footer, not in a tooltip');
 has(read('here.js'), 'window.Roadward.cityAt');
 
 const setup = (geo, load, city = async () => '') => {
