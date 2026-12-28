@@ -278,6 +278,16 @@
     return { lat: +r.lat, lon: +r.lon, name: name };
   }
 
+  // The city someone is in, when it is on our list: ask Nominatim for the address at that point,
+  // and keep it only when it names one of the towns we know. The position is rounded to two
+  // decimals (about a mile) so an exact location is never sent.
+  async function cityAt(towns, lat, lon) {
+    var r = await nominatim('reverse?format=jsonv2&zoom=10&addressdetails=1&lat=' + lat.toFixed(2) + '&lon=' + lon.toFixed(2));
+    var name = r && placeName(r.address);
+    var t = name && findTown(towns, name);
+    return t ? t.name : '';
+  }
+
   function route(points, full, steps) {
     var url = osrmUrl(points, full, steps);
     return remember('route:' + url, function () { return routeNow(url); });
@@ -470,7 +480,7 @@
     numDays: numDays, addDays: addDays, daysBetween: daysBetween,
     fmtMiles: fmtMiles, fmtDuration: fmtDuration, fmtDate: fmtDate, placeName: placeName,
     esc: esc, osrmUrl: osrmUrl, meteoUrl: meteoUrl, googleUrl: googleUrl, buildPlan: buildPlan,
-    cumulative: cumulative, townsNearRoute: townsNearRoute, chooseStops: chooseStops, km: km, findTown: findTown, loadTowns: loadTowns, nominatim: nominatim, route: route,
+    cumulative: cumulative, townsNearRoute: townsNearRoute, chooseStops: chooseStops, km: km, findTown: findTown, loadTowns: loadTowns, cityAt: cityAt, nominatim: nominatim, route: route,
     splitIndex: splitIndex, sanityWarnings: sanityWarnings, SPEED_FACTOR: SPEED_FACTOR
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
