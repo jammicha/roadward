@@ -794,6 +794,7 @@
     if (typed && typed !== lastSurprise && !$('surprise').dataset.sure) {
       $('surprise').dataset.sure = '1';
       $('surprise').textContent = 'Replace the trip you typed?';
+      $('surprise').focus();
       return;
     }
     surprise();
