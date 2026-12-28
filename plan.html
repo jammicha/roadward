@@ -24,7 +24,7 @@
 <div id="folded" class="planner folded noprint" hidden><b id="folded-text"></b><button id="edit" type="button">Edit</button></div>
 <form id="f" class="planner" tabindex="-1">
   <div class="row">
-    <label class="wide">Start <input name="from" list="towns" required placeholder="Kansas City, MO" autocomplete="off"></label>
+<div class="wide"><label>Start <input name="from" list="towns" required placeholder="Kansas City, MO" autocomplete="off"></label><button id="here" class="here" type="button" hidden>Use my location</button><small id="here-note" role="status"></small></div>
     <label class="wide">Destination <input name="to" list="towns" required placeholder="Salt Lake City, UT" autocomplete="off"></label>
   </div>
   <div id="vias"></div>
@@ -64,6 +64,7 @@
 <script src="packing.js"></script>
 <script src="plates.js"></script>
 <script src="towns-input.js"></script>
+<script src="here.js"></script>
 <script src="offline.js"></script>
 <script src="plan-ui.js"></script>
 </body>

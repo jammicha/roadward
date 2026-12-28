@@ -16,11 +16,11 @@
 </head>
 <body>
 <header class="top"><div class="wrap"><a class="brand" href="index.html">Roadward</a><nav><a href="plan.html">Plan a trip</a><a href="#trips">Ready-made trips</a></nav></div></header>
-<div class="hero"><div class="wrap"><h1>Know where you’ll sleep, and what’s worth stopping for</h1><p>Say where you’re going and how long you like to drive. Roadward splits the trip into days, finds places to stay each night and picks out sights along the road. Free, with no account.</p></div></div>
+<div class="hero"><div class="wrap"><h1>Know where you’ll sleep, and what’s worth stopping for</h1><p>Say where you’re going and how many days you have. Roadward splits the trip into days, finds places to stay each night and picks out sights along the road. Free, with no account.</p></div></div>
 <main class="wrap">
 <form class="planner" action="plan.html" method="get">
   <div class="row">
-    <label class="wide">Start <input name="from" list="towns" required placeholder="Kansas City, MO" autocomplete="off"></label>
+<div class="wide"><label>Start <input name="from" list="towns" required placeholder="Kansas City, MO" autocomplete="off"></label><button id="here" class="here" type="button" hidden>Use my location</button><small id="here-note" role="status"></small></div>
     <label class="wide">Destination <input name="to" list="towns" required placeholder="Salt Lake City, UT" autocomplete="off"></label>
   </div>
   <div class="go"><button class="primary" type="submit">Plan my trip</button><button name="surprise" value="1" type="submit" formnovalidate>Surprise me</button></div>
@@ -60,6 +60,7 @@
 </div></footer>
 <script src="planner.js"></script>
 <script src="towns-input.js"></script>
+<script src="here.js"></script>
 <script src="offline.js"></script>
 <script>window.RoadwardOffline.start();</script>
 </body>
