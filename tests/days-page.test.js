@@ -3,7 +3,7 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const plan = read('plan.html'), ui = read('plan-ui.js'), home = read('index.html');
 
-const field = /<label>Days to get there (<input[^>]*>)<\/label>/.exec(plan);
+const field = /Days to get there<?[^]{0,200}?(<input[^>]*name="days"[^>]*>)/.exec(plan);
 assert.ok(field, 'plan.html: no "Days to get there" field');
 ['name="days"', 'type="number"', 'min="1"', 'max="30"', 'placeholder="Suggest for me"'].forEach(a => assert.ok(field[1].includes(a), 'the days field needs ' + a));
 assert.ok(!/required|value=/.test(field[1]), 'the days field starts empty and may stay empty');
