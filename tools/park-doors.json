@@ -1,0 +1,515 @@
+{
+"Acadia National Park": [
+[
+44.4085,
+-68.246,
+"Hulls Cove Visitor Center"
+]
+],
+"Arches National Park": [
+[
+38.6165,
+-109.6199,
+"Arches National Park Visitor Center"
+]
+],
+"Badlands National Park": [
+[
+43.749,
+-101.9417,
+"Ben Reifel Visitor Center"
+]
+],
+"Banff National Park": [
+[
+51.178,
+-115.5702,
+"Banff Visitor Centre"
+],
+[
+51.4264,
+-116.1792,
+"Lake Louise Visitor Centre"
+]
+],
+"Big Bend National Park": [
+[
+29.3278,
+-103.206,
+"Panther Junction Visitor Center"
+],
+[
+29.2704,
+-103.3004,
+"Chisos Basin Visitor Center"
+]
+],
+"Biscayne National Park": [
+[
+25.4645,
+-80.3348,
+"Dante Fascell Visitor Center"
+]
+],
+"Black Canyon of the Gunnison National Park": [
+[
+38.555,
+-107.6866,
+"South Rim Visitor Center"
+]
+],
+"Bryce Canyon National Park": [
+[
+37.6403,
+-112.1696,
+"Bryce Canyon Visitor Center"
+]
+],
+"Canyonlands National Park": [
+[
+38.4598,
+-109.821,
+"Island in the Sky Visitor Center"
+],
+[
+38.1685,
+-109.7599,
+"Needles Visitor Center"
+]
+],
+"Capitol Reef National Park": [
+[
+38.2914,
+-111.262,
+"Capitol Reef Visitor Center"
+]
+],
+"Carlsbad Caverns National Park": [
+[
+32.1754,
+-104.4442,
+"Carlsbad Caverns Visitor Center"
+]
+],
+"Congaree National Park": [
+[
+33.8297,
+-80.8234,
+"Harry Hampton Visitor Center"
+]
+],
+"Crater Lake National Park": [
+[
+42.9098,
+-122.1409,
+"Crater Lake Rim Village"
+],
+[
+42.897,
+-122.1343,
+"Steel Visitor Center"
+]
+],
+"Cuyahoga Valley National Park": [
+[
+41.242,
+-81.5488,
+"Boston Mill Visitor Center"
+]
+],
+"Death Valley National Park": [
+[
+36.4614,
+-116.867,
+"Furnace Creek Visitor Center"
+]
+],
+"Denali National Park and Preserve": [
+[
+63.7309,
+-148.9172,
+"Denali Visitor Center"
+]
+],
+"Everglades National Park": [
+[
+25.3953,
+-80.5831,
+"Ernest F. Coe Visitor Center"
+],
+[
+25.7569,
+-80.7654,
+"Shark Valley Visitor Center"
+],
+[
+25.8456,
+-81.3868,
+"Gulf Coast Visitor Center"
+]
+],
+"Gateway Arch National Park": [
+[
+38.6245,
+-90.1857,
+"Gateway Arch"
+]
+],
+"Glacier National Park (U.S.)": [
+[
+48.5231,
+-113.9885,
+"Apgar Visitor Center"
+],
+[
+48.7473,
+-113.439,
+"Saint Mary Visitor Center"
+],
+[
+48.7968,
+-113.6577,
+"Many Glacier Hotel"
+]
+],
+"Grand Canyon National Park": [
+[
+36.0594,
+-112.1076,
+"Grand Canyon Visitor Center"
+],
+[
+36.044,
+-111.8262,
+"Desert View Watchtower"
+]
+],
+"Grand Teton National Park": [
+[
+43.6533,
+-110.7187,
+"Craig Thomas Discovery and Visitor Center"
+],
+[
+43.9032,
+-110.6437,
+"Colter Bay Visitor Center"
+]
+],
+"Great Basin National Park": [
+[
+39.0149,
+-114.1266,
+"Great Basin Visitor Center"
+],
+[
+39.0056,
+-114.2199,
+"Lehman Caves Visitor Center"
+]
+],
+"Great Sand Dunes National Park and Preserve": [
+[
+37.733,
+-105.5121,
+"Great Sand Dunes Visitor Center"
+]
+],
+"Great Smoky Mountains National Park": [
+[
+35.6857,
+-83.5366,
+"Sugarlands Visitor Center"
+],
+[
+35.5131,
+-83.3061,
+"Oconaluftee Visitor Center"
+]
+],
+"Guadalupe Mountains National Park": [
+[
+31.8943,
+-104.8217,
+"Pine Springs Visitor Center"
+]
+],
+"Haleakalā National Park": [
+[
+20.7151,
+-156.2498,
+"Haleakala Visitor Center"
+]
+],
+"Hawaiʻi Volcanoes National Park": [
+[
+19.4296,
+-155.2571,
+"Kilauea Visitor Center"
+]
+],
+"Hot Springs National Park": [
+[
+34.5137,
+-93.0535,
+"Fordyce Bathhouse"
+]
+],
+"Indiana Dunes National Park": [
+[
+41.6338,
+-87.0544,
+"Indiana Dunes Visitor Center"
+]
+],
+"Jasper National Park": [
+[
+52.8752,
+-118.0824,
+"Jasper"
+]
+],
+"Joshua Tree National Park": [
+[
+34.1339,
+-116.3156,
+"Joshua Tree Visitor Center"
+],
+[
+34.1287,
+-116.0376,
+"Oasis Visitor Center"
+]
+],
+"Kenai Fjords National Park": [
+[
+60.1909,
+-149.6186,
+"Exit Glacier Nature Center"
+]
+],
+"Kings Canyon National Park": [
+[
+36.7908,
+-118.6711,
+"Kings Canyon Visitor Center"
+]
+],
+"Lassen Volcanic National Park": [
+[
+40.4378,
+-121.5338,
+"Kohm Yah-mah-nee Visitor Center"
+],
+[
+40.5362,
+-121.563,
+"Loomis Museum"
+]
+],
+"Mammoth Cave National Park": [
+[
+37.187,
+-86.1013,
+"Mammoth Cave Visitor Center"
+]
+],
+"Mesa Verde National Park": [
+[
+37.3361,
+-108.4076,
+"Mesa Verde Visitor and Research Center"
+]
+],
+"Mount Rainier National Park": [
+[
+46.786,
+-121.7354,
+"Jackson Visitor Center at Paradise"
+]
+],
+"New River Gorge National Park and Preserve": [
+[
+38.0701,
+-81.0759,
+"Canyon Rim Visitor Center"
+]
+],
+"North Cascades National Park": [
+[
+48.6663,
+-121.2664,
+"North Cascades Visitor Center"
+]
+],
+"Olympic National Park": [
+[
+47.8609,
+-123.9348,
+"Hoh Rain Forest Visitor Center"
+],
+[
+47.6047,
+-124.373,
+"Kalaloch Lodge"
+],
+[
+47.9694,
+-123.4985,
+"Hurricane Ridge"
+]
+],
+"Petrified Forest National Park": [
+[
+35.0658,
+-109.7809,
+"Painted Desert Visitor Center"
+],
+[
+34.8152,
+-109.8658,
+"Rainbow Forest Museum"
+]
+],
+"Pinnacles National Park": [
+[
+36.4937,
+-121.1464,
+"Pinnacles Visitor Center"
+]
+],
+"Redwood National and State Parks": [
+[
+41.2869,
+-124.0909,
+"Thomas H. Kuchel Visitor Center"
+],
+[
+41.364,
+-124.0232,
+"Prairie Creek Visitor Center"
+]
+],
+"Rocky Mountain National Park": [
+[
+40.3666,
+-105.5619,
+"Beaver Meadows Visitor Center"
+],
+[
+40.2664,
+-105.8326,
+"Kawuneeche Visitor Center"
+]
+],
+"Saguaro National Park": [
+[
+32.2544,
+-111.1972,
+"Red Hills Visitor Center"
+],
+[
+32.1802,
+-110.7363,
+"Rincon Mountain Visitor Center"
+]
+],
+"Sequoia National Park": [
+[
+36.5647,
+-118.7727,
+"Giant Forest Museum"
+],
+[
+36.4912,
+-118.8252,
+"Foothills Visitor Center"
+]
+],
+"Shenandoah National Park": [
+[
+38.8717,
+-78.2047,
+"Dickey Ridge Visitor Center"
+]
+],
+"Theodore Roosevelt National Park": [
+[
+46.9139,
+-103.5244,
+"Medora"
+]
+],
+"Voyageurs National Park": [
+[
+48.5848,
+-93.1611,
+"Rainy Lake Visitor Center"
+],
+[
+48.4449,
+-93.0301,
+"Kabetogama Lake Visitor Center"
+]
+],
+"White Sands National Park": [
+[
+32.7797,
+-106.1723,
+"White Sands National Park Visitor Center"
+]
+],
+"Wind Cave National Park": [
+[
+43.5565,
+-103.4783,
+"Wind Cave National Park Visitor Center"
+]
+],
+"Yellowstone National Park": [
+[
+44.9764,
+-110.6996,
+"Albright Visitor Center"
+],
+[
+44.7347,
+-110.4919,
+"Canyon Visitor Education Center"
+],
+[
+44.6632,
+-111.1012,
+"the West Entrance"
+],
+[
+44.46,
+-110.8305,
+"Old Faithful Visitor Education Center"
+]
+],
+"Yosemite National Park": [
+[
+37.7487,
+-119.5872,
+"Yosemite Valley Visitor Center"
+],
+[
+37.8716,
+-119.3742,
+"Tuolumne Meadows Visitor Center"
+]
+],
+"Zion National Park": [
+[
+37.2001,
+-112.9869,
+"Zion Canyon Visitor Center"
+],
+[
+37.4534,
+-113.2254,
+"Kolob Canyons Visitor Center"
+]
+]
+}

@@ -1,13 +1,10 @@
 name: Build places data
 
 # Places to see, eat and charge for the "staying somewhere" planner, from the weekly OpenStreetMap
-# planet file on AWS Open Data. Takes about an hour. Run it by hand a few times a year.
+# planet file on AWS Open Data. Takes about 90 minutes. Run it by hand a few times a year.
+# The result lands on the branch places-built; check it, then copy places/ to main in a pull request.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/places-data]
-    paths: [.github/workflows/build-places.yml, tools/places-raw.py]
-
 permissions:
   contents: write
 
@@ -40,3 +37,16 @@ jobs:
           mkdir /tmp/o; mv raw.jsonl.gz /tmp/o; cd /tmp/o; git init -q -b places-raw; git add .
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Filtered OpenStreetMap places"
           git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} places-raw
+
+  join:
+    needs: raw
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: git fetch -q --depth=1 origin places-raw && mkdir raw && git archive FETCH_HEAD | tar x -C raw && ls -la raw
+      - run: python3 tools/build-places.py raw sights-us.json places && python3 tools/tidy-places.py places && du -sh places && ls -S places | head -3
+      - run: |
+          mkdir /tmp/o; mv places /tmp/o; cd /tmp/o; git init -q -b places-built; git add .
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Places data"
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} places-built

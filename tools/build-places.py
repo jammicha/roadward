@@ -105,6 +105,7 @@ for kind, name, lat, lon, t, art in see:
     if kind in ("Historic site", "Park", "Garden", "Nature reserve", "Attraction", "Beach", "Lookout") and v < 120 and not (site and hours): continue
     if k and k[1] not in ("Attraction", "Museum"): kind = k[1]
     p = [name, kind, lat, lon, v, k[5] if k else "", k[6] if k else "", art, hours[:160], site, (t.get("phone") or t.get("contact:phone") or "").split(";")[0], address(t), t.get("fee", "") if t.get("fee") in ("yes", "no") else ""]
+    if kind in ('Amusement park', 'Attraction') and re.search(r'\b(water ?park|splash|wave pool|waterslides?)\b', name, re.I): p[1] = 'Water park'
     key = art or (name.lower(), round(lat, 1), round(lon, 1)); old = best.get(key)
     if not old or (bool(hours), bool(site)) > (bool(old[8]), bool(old[9])): best[key] = p
 rows = list(best.values())
