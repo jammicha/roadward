@@ -9,6 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
+      fail-fast: false
+      max-parallel: 3
       matrix:
         part: [us-midwest, us-northeast, us-south, us-west, us-pacific, canada]
     steps:
@@ -17,7 +19,7 @@ jobs:
       - name: Filter
         run: |
           P=${{ matrix.part }}; U=north-america/$P; [ $P = us-pacific ] && U=north-america/us-pacific
-          curl -fsSL -o all.pbf https://download.geofabrik.de/$U-latest.osm.pbf; ls -la all.pbf
+          curl -fsSL --retry 5 --retry-delay 20 --retry-all-errors -o all.pbf https://download.geofabrik.de/$U-latest.osm.pbf; ls -la all.pbf
           osmium tags-filter all.pbf -o some.pbf nwr/tourism=museum,zoo,aquarium,theme_park,gallery,viewpoint,attraction nwr/leisure=water_park,miniature_golf,nature_reserve,garden,park,bowling_alley,escape_game,trampoline_park,ice_rink,amusement_arcade nwr/waterway=waterfall nwr/natural=beach,hot_spring,arch,cave_entrance nwr/boundary=national_park,protected_area nwr/historic nwr/amenity=planetarium,marketplace,restaurant,fast_food,cafe,ice_cream,food_court,charging_station
           rm all.pbf
           osmium export some.pbf -f geojsonseq --geometry-types=point,linestring,polygon -o - 2>/dev/null | python3 tools/places-raw.py > $P.jsonl
