@@ -2,7 +2,7 @@
 one file per degree square, for the "staying somewhere" planner.
 
 Runs in GitHub Actions (.github/workflows/build-places.yml). Input: *.jsonl.gz from tools/places-raw.py and sights-us.json.
-Each file: {"see": [[name, kind, lat, lon, views, blurb, thumb, title, hours, site, phone, address, fee]...],
+Each file: {"see": [[name, kind, lat, lon, views, blurb, thumb, title, hours, site, phone, address, fee, visitor centres]...],
             "eat": [[name, kind, lat, lon, cuisine, hours, site, phone, address]...],
             "charge": [[name, lat, lon, kW, stalls, plugs, address]...]}
 Places © OpenStreetMap contributors (ODbL); blurbs from Wikipedia (CC BY-SA 4.0); sitelinks from Wikidata (CC0).
@@ -116,6 +116,18 @@ for art, k in known.items():
     twin = next((r for r in near if km(k[2], k[3], r[2], r[3]) < (8 if k[1] in HUGE else 1.5) and words(art) and words(art) == words(r[0])), None)
     if twin: twin[1] = k[1]; twin[4:8] = [k[4], k[5], k[6], art]
     else: rows.append([re.sub(r" \([^()\d]*\)$", "", art), k[1], k[2], k[3], k[4], k[5], k[6], art, "", "", "", "", ""])
+
+# Big parks get the doors people use: their own visitor centres, so a drive isn't planned to the middle of the wilderness.
+BIG = {"National park": 70, "National monument": 30, "State park": 12}
+for r in rows:
+    r.append([])
+    if r[1] not in BIG: continue
+    w = words(r[0]) - {"national", "monument", "preserve", "recreation", "area", "great"}
+    near = [(km(r[2], r[3], d[2], d[3]), d) for d in doors if abs(d[2] - r[2]) < 0.7 and km(r[2], r[3], d[2], d[3]) < BIG[r[1]]]
+    own = [d for _, d in sorted(near, key=lambda x: x[0]) if (w and w <= words(d[1] + " " + d[4].get("operator", "") + " " + d[4].get("website", "").replace("-", " ").replace("/", " ")))
+           or (r[1] == "National park" and re.search(r"national park service|\bnps\b|parks canada", d[4].get("operator", "") + " " + d[4].get("website", ""), re.I))]
+    r[13] = [[d[2], d[3], d[1]] for d in own[:5]]
+print(sum(1 for r in rows if r[13]), "parks with a visitor centre", flush=True)
 
 def worth(r): return math.log(r[4] + 30) + (0.7 if r[9] else 0) + (0.7 if r[8] else 0) - (1.5 if r[1] in ("Ghost town", "Dam", "Bowling", "Historic site", "Mountain pass") else 0)
 half = {}
