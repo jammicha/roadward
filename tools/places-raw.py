@@ -27,7 +27,22 @@ def centre(g):
         else: stack.extend(c)
     return round((min(ys) + max(ys)) / 2, 4), round((min(xs) + max(xs)) / 2, 4)
 
+# The US and Canada, from the planner's rough outlines, with about 5 miles of slack for coasts and piers.
+OUT = json.load(open(re.sub(r"tools/[^/]*$", "", __file__) + "states-us.json"))
+RINGS = [(min(r[0::2]), min(r[1::2]), max(r[0::2]), max(r[1::2]), r) for rings in OUT.values() for r in rings]
+def within(x, y):
+    for x0, y0, x1, y1, r in RINGS:
+        if not (x0 <= x <= x1 and y0 <= y <= y1): continue
+        hit = False; n = len(r)
+        for i in range(0, n, 2):
+            ax, ay, bx, by = r[i], r[i + 1], r[i - 2], r[i - 1]
+            if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax: hit = not hit
+        if hit: return True
+    return False
+def here(lat, lon): return within(lon, lat) or any(within(lon + a, lat + b) for a in (-0.08, 0, 0.08) for b in (-0.08, 0, 0.08))
+
 def sort_of(t):
+    if t.get("information") == "visitor_centre" or t.get("information") == "visitor_center": return "door", "visitor centre"
     if t.get("amenity") in FOOD: return "food", t["amenity"]
     if t.get("amenity") == "charging_station": return "charge", "charger"
     for (k, v), kind in SIGHT.items():
@@ -52,6 +67,7 @@ for line in sys.stdin:
         tags.update({k: v for k, v in t.items() if k.startswith("socket:") and k.endswith(":output")})
         if "upercharger" not in json.dumps(t) and not re.search(r"\b([5-9]\d|[1-4]\d\d)(\.\d)?\s*kW", json.dumps(tags)): continue
     lat, lon = centre(f["geometry"])
+    if not here(lat, lon): continue
     key = (name.lower(), round(lat, 2), round(lon, 2), group)
     if key in seen: continue
     seen.add(key)

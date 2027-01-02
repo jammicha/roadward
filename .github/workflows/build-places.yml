@@ -1,0 +1,42 @@
+name: Build places data
+
+# Places to see, eat and charge for the "staying somewhere" planner, from the weekly OpenStreetMap
+# planet file on AWS Open Data. Takes about an hour. Run it by hand a few times a year.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/places-data]
+    paths: [.github/workflows/build-places.yml, tools/places-raw.py]
+
+permissions:
+  contents: write
+
+jobs:
+  raw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make room
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/.ghcup /usr/share/swift
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool aria2 > /dev/null; df -h / | tail -1
+      - name: Download the planet
+        run: |
+          B=https://osm-planet-us-west-2.s3.amazonaws.com; Y=$(date +%Y)
+          for y in $Y $((Y-1)); do
+            K=$(curl -fsS "$B/?list-type=2&prefix=planet/pbf/$y/" | grep -o '<Key>[^<]*\.osm\.pbf</Key>' | sed 's/<[^>]*>//g' | sort | tail -1); [ -n "$K" ] && break
+          done
+          echo "$K"; aria2c -q -x 8 -s 8 -k 64M --file-allocation=none -o all.pbf "$B/$K"; ls -la all.pbf
+      - name: Keep the places
+        run: |
+          time osmium tags-filter all.pbf --no-progress -o some.pbf nwr/tourism=museum,zoo,aquarium,theme_park,gallery,viewpoint,attraction nwr/information=visitor_centre nwr/leisure=water_park,miniature_golf,nature_reserve,garden,park,bowling_alley,escape_game,trampoline_park,ice_rink,amusement_arcade nwr/waterway=waterfall nwr/natural=beach,hot_spring,arch,cave_entrance nwr/boundary=national_park,protected_area w/historic r/historic n/historic nwr/amenity=planetarium,marketplace,restaurant,fast_food,cafe,ice_cream,food_court,charging_station
+          rm all.pbf; ls -la some.pbf
+          time osmium extract some.pbf --no-progress -b -170,18.5,-52,72 -o na.pbf; rm some.pbf; ls -la na.pbf
+          time osmium export na.pbf --no-progress -f geojsonseq --geometry-types=point,linestring,polygon -o - 2>/dev/null | python3 tools/places-raw.py > raw.jsonl
+          wc raw.jsonl; cut -d, -f1,2 raw.jsonl | sort | uniq -c | sort -rn | head -50; gzip -9 raw.jsonl; ls -la raw.jsonl.gz
+      - name: Save the filtered places on their own branch
+        run: |
+          mkdir /tmp/o; mv raw.jsonl.gz /tmp/o; cd /tmp/o; git init -q -b places-raw; git add .
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Filtered OpenStreetMap places"
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} places-raw
