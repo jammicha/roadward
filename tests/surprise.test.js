@@ -4,7 +4,7 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), plan =
 const has = (s, t, why) => assert.ok(s.includes(t), why || 'missing: ' + t);
 const cut = name => { const a = Math.max(ui.indexOf('  function ' + name + '('), ui.indexOf('  async function ' + name + '(')), b = ui.indexOf('\n  }\n', a); assert.ok(a >= 0 && b > a, 'plan-ui.js: no function ' + name); return ui.slice(a, b + 4); };
 const home = read('index.html');
-has(plan, '</form>\n<p class="surprise">No plans yet? <button id="surprise" type="button">Surprise me</button></p>'); has(home, '</form>\n<p class="surprise">No plans yet? <a href="plan.html?surprise=1">Surprise me</a></p>');
+has(plan, '</form>\n<p class="surprise">No plans yet? <button id="surprise" type="button">Surprise me</button></p>'); has(home, '</div>\n<p class="surprise">No plans yet? <a href="plan.html?surprise=1">Surprise me</a></p>');
 assert.ok(!/name="surprise"/.test(home), 'index.html: take the old button out of the form'); has(css, '.planned .surprise'); has(read('site.css'), '.surprise {');
 has(ui, "if (q.get('surprise')) surprise();", 'the link from the home page must not ask'); has(ui, "$('surprise').addEventListener('click', askSurprise)"); has(ui, "$('surprise').addEventListener('blur', calmSurprise)");
 
